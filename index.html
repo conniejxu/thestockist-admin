@@ -873,7 +873,7 @@ function draw() {
   };
   add(app, [
     h('header', { class: 'top' },
-      (function () { var w = document.createElement('div'); w.innerHTML = '<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#4a2545"/><path d="M24 40c-4.6-6.4-9.500-10.2-9.500-17a9.500 9.500 0 1 1 19 0c0 6.800-4.900 10.600-9.500 17Z" fill="#f4eee3"/><circle cx="24" cy="22.500" r="3.400" fill="#4a2545"/></svg>'; return w.firstChild; })(),
+      (function () { var w = document.createElement('div'); w.innerHTML = '<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#c6b5a5"/><path d="M24 40c-4.6-6.4-9.500-10.2-9.500-17a9.500 9.500 0 1 1 19 0c0 6.800-4.900 10.600-9.500 17Z" fill="#fffdf8"/><circle cx="24" cy="22.500" r="3.400" fill="#141414"/></svg>'; return w.firstChild; })(),
       h('div', null, h('h1', null, 'The ', h('em', null, 'Stockist')), h('p', { class: 'sub' }, 'Show shoppers where to find ' + (state.name || 'your products') + ' in person and online.'))),
     h('nav', { class: 'tabs', 'aria-label': 'Sections' }, TABS.map(function (t) {
       var n = t[0] === 'list' ? waiting : t[0] === 'plan' ? asks : 0;
