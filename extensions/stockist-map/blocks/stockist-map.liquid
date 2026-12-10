@@ -1,0 +1,205 @@
+{%- comment -%} Stockist map: a searchable list and map of the places that carry the store's products. Add it to any page. Every look and wording choice below is set in the theme editor. {%- endcomment -%}
+{%- liquid
+  assign s = block.settings
+  assign uid = 'stk-' | append: block.id
+  assign classes = 'stk stk--' | append: s.layout | append: ' stk--phone-' | append: s.phone_map
+  if s.align == 'center'
+    assign classes = classes | append: ' stk--center'
+  endif
+  if s.label_style == 'plain'
+    assign classes = classes | append: ' stk--plain'
+  endif
+  if s.card_style != 'lines'
+    assign classes = classes | append: ' stk--' | append: s.card_style
+  endif
+  if s.heading_font_on
+    assign head_italic = s.heading_font | font_modify: 'style', 'italic'
+  endif
+-%}
+<style>
+  {%- if s.heading_font_on -%}
+    {{ s.heading_font | font_face: font_display: 'swap' }}
+    {%- if head_italic -%}{{ head_italic | font_face: font_display: 'swap' }}{%- endif -%}
+  {%- endif -%}
+  {%- if s.body_font_on -%}{{ s.body_font | font_face: font_display: 'swap' }}{%- endif -%}
+  #{{ uid }}{
+    {%- if s.ink != blank -%}--stk-ink:{{ s.ink }};{%- endif -%}
+    {%- if s.bg != blank -%}--stk-bg:{{ s.bg }};{%- endif -%}
+    {%- if s.soft != blank -%}--stk-soft:{{ s.soft }};{%- endif -%}
+    {%- if s.accent != blank -%}--stk-accent:{{ s.accent }};{%- endif -%}
+    {%- if s.field != blank -%}--stk-field:{{ s.field }};{%- endif -%}
+    {%- if s.button != blank -%}--stk-btn:{{ s.button }};{%- endif -%}
+    {%- if s.button_text != blank -%}--stk-btn-ink:{{ s.button_text }};{%- endif -%}
+    --stk-radius:{{ s.radius }}px;--stk-map-radius:{{ s.map_radius }}px;--stk-map-h:{{ s.map_height }}px;--stk-max:{{ s.max_width }}px;
+    --stk-head-size:{{ s.heading_size }}px;--stk-size:{{ s.text_size }}px;
+    {%- if s.heading_font_on -%}--stk-head-font:"{{ s.heading_font.family }}",{{ s.heading_font.fallback_families }};--stk-head-weight:{{ s.heading_font.weight }};{%- endif -%}
+    {%- if s.body_font_on -%}--stk-body-font:"{{ s.body_font.family }}",{{ s.body_font.fallback_families }};{%- endif -%}
+  }
+  {%- if s.custom_css != blank -%}{{ s.custom_css | replace: '</', '' }}{%- endif -%}
+</style>
+<script type="application/json" id="{{ uid }}-config">
+{
+  "eyebrow": {{ s.eyebrow | json }}, "heading": {{ s.heading | json }}, "heading_em": {{ s.heading_em | json }}, "intro": {{ s.intro | json }},
+  "noun_one": {{ s.noun_one | json }}, "noun_many": {{ s.noun_many | json }},
+  "t_search": {{ s.t_search | json }}, "t_locate": {{ s.t_locate | json }},
+  "t_all": {{ s.t_all | json }}, "t_shops": {{ s.t_shops | json }}, "t_online": {{ s.t_online | json }},
+  "t_badge_shop": {{ s.t_badge_shop | json }}, "t_badge_online": {{ s.t_badge_online | json }},
+  "t_directions": {{ s.t_directions | json }}, "t_website": {{ s.t_website | json }},
+  "show_search": {{ s.show_search | json }}, "show_locate": {{ s.show_locate | json }}, "show_filters": {{ s.show_filters | json }},
+  "show_groups": {{ s.show_groups | json }}, "show_badges": {{ s.show_badges | json }}, "show_count": {{ s.show_count | json }},
+  "show_tag_filters": {{ s.show_tag_filters | json }}, "show_radius": {{ s.show_radius | json }}, "show_hours": {{ s.show_hours | json }}, "show_note": {{ s.show_note | json }},
+  "show_photo": {{ s.show_photo | json }}, "show_tags": {{ s.show_tags | json }}, "show_apply": {{ s.show_apply | json }}, "seo": {{ s.seo | json }},
+  "t_apply": {{ s.t_apply | json }}, "t_apply_btn": {{ s.t_apply_btn | json }}, "t_apply_send": {{ s.t_apply_send | json }},
+  "show_directions": {{ s.show_directions | json }}, "show_website": {{ s.show_website | json }}, "show_instagram": {{ s.show_instagram | json }}, "show_phone": {{ s.show_phone | json }},
+  "map_style": {{ s.map_style | json }}, "map_land": {{ s.map_land | json }}, "map_water": {{ s.map_water | json }}, "map_road": {{ s.map_road | json }}, "map_label": {{ s.map_label | json }},
+  "pin_style": {{ s.pin_style | json }}, "pin_size": {{ s.pin_size | json }}, "pin": {{ s.pin | json }}, "pin_ring": {{ s.pin_ring | json }},
+  "cluster": {{ s.cluster | json }}, "cluster_text": {{ s.cluster_text | json }},
+  "pin_image": {% if s.pin_image != blank %}{{ s.pin_image | image_url: width: 128 | json }}{% else %}""{% endif %}
+}
+</script>
+<div class="{{ classes }}" id="{{ uid }}"
+  data-src="{{ s.path | default: '/apps/stockists' | escape }}/data.json"
+  data-config="{{ uid }}-config"
+  data-map-js="{{ 'maplibre-gl.js' | asset_url }}"
+  data-map-css="{{ 'maplibre-gl.css' | asset_url }}"
+  {{ block.shopify_attributes }}>
+  <p class="stk-line">Loading…</p>
+</div>
+<link rel="stylesheet" href="{{ 'stockist-map.css' | asset_url }}">
+<script src="{{ 'stockist-map.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Stockist map",
+  "target": "section",
+  "settings": [
+    { "type": "header", "content": "Headline" },
+    { "type": "text", "id": "eyebrow", "label": "Small label", "default": "Stockists" },
+    { "type": "text", "id": "heading", "label": "Headline", "default": "Find us" },
+    { "type": "text", "id": "heading_em", "label": "Headline, in italics", "default": "near you", "info": "Shown right after the headline. Leave empty for a plain headline." },
+    { "type": "textarea", "id": "intro", "label": "Introduction", "default": "Visit a shop close to home, or order from a stockist that ships." },
+    {
+      "type": "select", "id": "align", "label": "Headline position", "default": "left",
+      "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Centered" } ]
+    },
+
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select", "id": "layout", "label": "Arrangement", "default": "map-right",
+      "options": [
+        { "value": "map-right", "label": "List on the left, map on the right" },
+        { "value": "map-left", "label": "Map on the left, list on the right" },
+        { "value": "map-top", "label": "Map above the list" },
+        { "value": "list-only", "label": "List only, no map" }
+      ]
+    },
+    {
+      "type": "select", "id": "phone_map", "label": "Map on phones", "default": "above",
+      "options": [ { "value": "above", "label": "Above the list" }, { "value": "below", "label": "Below the list" }, { "value": "hide", "label": "Hidden" } ]
+    },
+    { "type": "range", "id": "max_width", "label": "Widest the block gets", "min": 800, "max": 1600, "step": 20, "unit": "px", "default": 1180 },
+    { "type": "range", "id": "map_height", "label": "Map height", "min": 320, "max": 800, "step": 20, "unit": "px", "default": 680 },
+    {
+      "type": "select", "id": "card_style", "label": "List style", "default": "lines",
+      "options": [ { "value": "lines", "label": "Simple lines" }, { "value": "cards", "label": "Soft cards" }, { "value": "boxes", "label": "Outlined boxes" } ]
+    },
+
+    { "type": "header", "content": "What to show" },
+    { "type": "checkbox", "id": "show_search", "label": "Search box", "default": true },
+    { "type": "checkbox", "id": "show_locate", "label": "Use my location button", "default": true },
+    { "type": "checkbox", "id": "show_filters", "label": "Filter buttons", "default": true },
+    { "type": "checkbox", "id": "show_tag_filters", "label": "Your own filters", "default": true, "info": "Buttons made from the filters you gave each stockist in the app." },
+    { "type": "checkbox", "id": "show_radius", "label": "Distance menu", "default": true, "info": "Appears once a shopper searches a place or uses their location." },
+    { "type": "checkbox", "id": "show_count", "label": "Number of stockists", "default": true },
+    { "type": "checkbox", "id": "show_groups", "label": "State and country headings", "default": true },
+    { "type": "checkbox", "id": "show_badges", "label": "In store and Online badges", "default": true },
+    { "type": "checkbox", "id": "show_directions", "label": "Directions link", "default": true },
+    { "type": "checkbox", "id": "show_website", "label": "Website link", "default": true },
+    { "type": "checkbox", "id": "show_instagram", "label": "Instagram link", "default": true },
+    { "type": "checkbox", "id": "show_phone", "label": "Phone number", "default": true },
+    { "type": "checkbox", "id": "show_hours", "label": "Hours", "default": true },
+    { "type": "checkbox", "id": "show_note", "label": "Note", "default": true },
+    { "type": "checkbox", "id": "show_photo", "label": "Photo", "default": true },
+    { "type": "checkbox", "id": "show_tags", "label": "Filter labels on each stockist", "default": false },
+    { "type": "checkbox", "id": "show_apply", "label": "Application form for shops", "default": true, "info": "Shows only when you turned applications on in the app (Pro plan)." },
+    { "type": "checkbox", "id": "seo", "label": "Tell search engines about each shop", "default": true },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "ink", "label": "Text", "default": "#1F1F1F" },
+    { "type": "color", "id": "bg", "label": "Background", "info": "Leave empty to let your theme's background show through." },
+    { "type": "color", "id": "soft", "label": "Soft background", "default": "#F5F3EE", "info": "Used behind the chosen stockist, badges, and cards." },
+    { "type": "color", "id": "accent", "label": "Highlight", "default": "#8A6F4D", "info": "Used for the chosen pin and the distance line." },
+    { "type": "color", "id": "field", "label": "Search box and filter buttons", "default": "#FFFFFF" },
+    { "type": "color", "id": "button", "label": "Button", "info": "Leave empty to match the text color." },
+    { "type": "color", "id": "button_text", "label": "Button text", "default": "#FFFFFF" },
+
+    { "type": "header", "content": "Type" },
+    { "type": "checkbox", "id": "heading_font_on", "label": "Choose a headline font", "default": false, "info": "When off, the headline uses your theme's heading font." },
+    { "type": "font_picker", "id": "heading_font", "label": "Headline font", "default": "assistant_n4" },
+    { "type": "checkbox", "id": "body_font_on", "label": "Choose a text font", "default": false, "info": "When off, the text uses your theme's body font." },
+    { "type": "font_picker", "id": "body_font", "label": "Text font", "default": "assistant_n4" },
+    { "type": "range", "id": "heading_size", "label": "Headline size", "min": 24, "max": 72, "step": 2, "unit": "px", "default": 46 },
+    { "type": "range", "id": "text_size", "label": "Text size", "min": 14, "max": 20, "step": 1, "unit": "px", "default": 16 },
+    {
+      "type": "select", "id": "label_style", "label": "Small labels and buttons", "default": "caps",
+      "options": [ { "value": "caps", "label": "Spaced capitals" }, { "value": "plain", "label": "Plain" } ]
+    },
+
+    { "type": "header", "content": "Shape" },
+    { "type": "range", "id": "radius", "label": "Button and search box corners", "min": 0, "max": 28, "step": 2, "unit": "px", "default": 28, "info": "0 is square. 28 is fully rounded." },
+    { "type": "range", "id": "map_radius", "label": "Map and card corners", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 18 },
+
+    { "type": "header", "content": "Map" },
+    {
+      "type": "select", "id": "map_style", "label": "Map style", "default": "light",
+      "options": [
+        { "value": "light", "label": "Light" },
+        { "value": "color", "label": "Color" },
+        { "value": "bright", "label": "Bright" },
+        { "value": "custom", "label": "My colors" }
+      ],
+      "info": "My colors paints the map with the four map colors below."
+    },
+    { "type": "color", "id": "map_land", "label": "My colors: land", "default": "#F5F3EE" },
+    { "type": "color", "id": "map_water", "label": "My colors: water", "default": "#DCE3E6" },
+    { "type": "color", "id": "map_road", "label": "My colors: roads", "default": "#FFFFFF" },
+    { "type": "color", "id": "map_label", "label": "My colors: place names", "default": "#6B6B6B" },
+
+    { "type": "header", "content": "Pins" },
+    {
+      "type": "select", "id": "pin_style", "label": "Pin shape", "default": "dot",
+      "options": [ { "value": "dot", "label": "Dot" }, { "value": "marker", "label": "Map marker" }, { "value": "image", "label": "My image" } ]
+    },
+    { "type": "image_picker", "id": "pin_image", "label": "My image", "info": "A small logo or mark on a clear background works best. Used when Pin shape is set to My image." },
+    { "type": "range", "id": "pin_size", "label": "Pin size", "min": 5, "max": 14, "step": 1, "default": 7 },
+    { "type": "color", "id": "pin", "label": "Pin", "info": "Leave empty to match the text color." },
+    { "type": "color", "id": "pin_ring", "label": "Pin outline", "default": "#FFFFFF" },
+    { "type": "color", "id": "cluster", "label": "Grouped pins", "info": "Shown when several stockists sit close together. Leave empty to match the pin." },
+    { "type": "color", "id": "cluster_text", "label": "Grouped pins number", "default": "#FFFFFF" },
+
+    { "type": "header", "content": "Wording" },
+    { "type": "text", "id": "noun_one", "label": "What you call one stockist", "default": "stockist", "info": "For example retailer, shop, boutique, or studio." },
+    { "type": "text", "id": "noun_many", "label": "What you call several", "default": "stockists" },
+    { "type": "text", "id": "t_search", "label": "Search box hint", "default": "City, state, or shop name" },
+    { "type": "text", "id": "t_locate", "label": "Location button", "default": "Use my location" },
+    { "type": "text", "id": "t_all", "label": "Filter: everything", "default": "All" },
+    { "type": "text", "id": "t_shops", "label": "Filter: shops", "default": "Shops to visit" },
+    { "type": "text", "id": "t_online", "label": "Filter: online", "default": "Order online" },
+    { "type": "text", "id": "t_badge_shop", "label": "Badge: shop", "default": "In store" },
+    { "type": "text", "id": "t_badge_online", "label": "Badge: online", "default": "Online" },
+    { "type": "text", "id": "t_directions", "label": "Directions link", "default": "Directions" },
+    { "type": "text", "id": "t_website", "label": "Website link", "default": "Website" },
+
+    { "type": "text", "id": "t_apply", "label": "Application headline", "default": "Want to carry our line?" },
+    { "type": "text", "id": "t_apply_btn", "label": "Application button", "default": "Apply to be a stockist" },
+    { "type": "text", "id": "t_apply_send", "label": "Application send button", "default": "Send application" },
+
+    { "type": "header", "content": "Advanced" },
+    { "type": "textarea", "id": "custom_css", "label": "Custom CSS", "info": "For a designer or developer. Every part of the block has a class that starts with stk." },
+    {
+      "type": "text", "id": "path", "label": "App address", "default": "/apps/stockists",
+      "info": "Change this only if you changed the app proxy address for this app."
+    }
+  ]
+}
+{% endschema %}

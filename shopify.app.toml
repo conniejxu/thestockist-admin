@@ -1,0 +1,37 @@
+# The Stockist: Retailer Map (public app; name chosen by Connie Dec 9, 2026). Deploy from this folder with: shopify app deploy
+# Dev Dashboard app 458213228545 in the Developist organization (252383050), created Dec 9, 2026.
+client_id = "fcefe4f62810be2af52ac2648a13f24d"
+name = "The Stockist: Retailer Map"
+handle = "the-stockist"
+application_url = "https://conniejxu.github.io/thestockist-admin/"
+embedded = true
+
+[access_scopes]
+# write_app_proxy: the storefront block reads the store's stockist list from /apps/stockists.
+# read_orders is optional. A merchant grants it in the app only when they turn on "Find new retailers for me",
+# and the app then reads the ship-to company and address on Faire or tagged wholesale orders.
+scopes = "write_app_proxy"
+optional_scopes = [ "read_orders", "read_locations" ]
+use_legacy_install_flow = false
+
+[auth]
+# Required by the CLI. The app signs in by token exchange, so this address is never redirected to.
+redirect_urls = [ "https://conniejxu.github.io/thestockist-admin/" ]
+
+[app_proxy]
+url = "https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/locator/proxy"
+prefix = "apps"
+subpath = "stockists"
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/locator/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled", "app_subscriptions/update", "app/scopes_update" ]
+  uri = "https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/locator/webhooks"
+
+[build]

@@ -1,0 +1,45 @@
+{%- comment -%} Find a store button: a small floating button on every page that leads to the stockist page. Turn it on under App embeds. {%- endcomment -%}
+{%- liquid
+  assign s = block.settings
+  assign target = s.page.url | default: s.link
+-%}
+{%- if target != blank and request.path != target -%}
+<a class="stk-find stk-find--{{ s.side }}" href="{{ target }}"
+  style="--stk-find-bg:{{ s.bg }};--stk-find-ink:{{ s.ink }};--stk-find-radius:{{ s.radius }}px;--stk-find-up:{{ s.lift }}px">
+  {%- if s.show_pin -%}
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 22c-2.6-3.9-7-7.3-7-12a7 7 0 1 1 14 0c0 4.7-4.4 8.1-7 12Zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+  {%- endif -%}
+  <span>{{ s.label | escape }}</span>
+</a>
+<style>
+  .stk-find{position:fixed;z-index:40;bottom:calc(18px + var(--stk-find-up) + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;padding:11px 18px;min-height:44px;
+    background:var(--stk-find-bg);color:var(--stk-find-ink);border-radius:var(--stk-find-radius);font-size:14px;line-height:1.2;letter-spacing:.04em;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.16)}
+  .stk-find:hover{opacity:.9;color:var(--stk-find-ink)}
+  .stk-find:focus-visible{outline:2px solid var(--stk-find-ink);outline-offset:3px}
+  .stk-find--left{left:18px}
+  .stk-find--right{right:18px}
+  {%- if s.hide_phone -%}@media (max-width:749px){.stk-find{display:none}}{%- endif -%}
+</style>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Find a store button",
+  "target": "body",
+  "settings": [
+    { "type": "page", "id": "page", "label": "Your stockist page", "info": "The page that holds the Stockist map block. The button hides itself on that page." },
+    { "type": "text", "id": "link", "label": "Or a link", "info": "Used when no page is chosen, for example /pages/stockists." },
+    { "type": "text", "id": "label", "label": "Wording", "default": "Find a store" },
+    { "type": "checkbox", "id": "show_pin", "label": "Show the pin icon", "default": true },
+    {
+      "type": "select", "id": "side", "label": "Corner", "default": "left",
+      "options": [ { "value": "left", "label": "Bottom left" }, { "value": "right", "label": "Bottom right" } ]
+    },
+    { "type": "range", "id": "lift", "label": "Lift from the bottom", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 0, "info": "Raise it when a chat or rewards button sits in the same corner." },
+    { "type": "color", "id": "bg", "label": "Button", "default": "#1F1F1F" },
+    { "type": "color", "id": "ink", "label": "Wording and icon", "default": "#FFFFFF" },
+    { "type": "range", "id": "radius", "label": "Corners", "min": 0, "max": 28, "step": 2, "unit": "px", "default": 28 },
+    { "type": "checkbox", "id": "hide_phone", "label": "Hide on phones", "default": false }
+  ]
+}
+{% endschema %}
