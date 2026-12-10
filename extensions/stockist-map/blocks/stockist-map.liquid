@@ -26,17 +26,6 @@
     {{ s.heading_font | font_face: font_display: 'swap' }}
     {%- if head_italic -%}{{ head_italic | font_face: font_display: 'swap' }}{%- endif -%}
     {{ s.body_font | font_face: font_display: 'swap' }}
-  {%- elsif s.type_style == 'signature' -%}
-    {%- assign ext = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF' -%}
-    {%- assign lat = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD' -%}
-    @font-face{font-family:"Stk Serif";font-style:normal;font-weight:400;font-display:swap;src:url({{ 'stk-instrument-serif-latin-400-normal.woff2' | asset_url }}) format("woff2");unicode-range:{{ lat }}}
-    @font-face{font-family:"Stk Serif";font-style:italic;font-weight:400;font-display:swap;src:url({{ 'stk-instrument-serif-latin-400-italic.woff2' | asset_url }}) format("woff2");unicode-range:{{ lat }}}
-    @font-face{font-family:"Stk Serif";font-style:normal;font-weight:400;font-display:swap;src:url({{ 'stk-instrument-serif-latin-ext-400-normal.woff2' | asset_url }}) format("woff2");unicode-range:{{ ext }}}
-    @font-face{font-family:"Stk Serif";font-style:italic;font-weight:400;font-display:swap;src:url({{ 'stk-instrument-serif-latin-ext-400-italic.woff2' | asset_url }}) format("woff2");unicode-range:{{ ext }}}
-    @font-face{font-family:"Stk Sans";font-style:normal;font-weight:400;font-display:swap;src:url({{ 'stk-instrument-sans-latin-400-normal.woff2' | asset_url }}) format("woff2");unicode-range:{{ lat }}}
-    @font-face{font-family:"Stk Sans";font-style:normal;font-weight:500;font-display:swap;src:url({{ 'stk-instrument-sans-latin-500-normal.woff2' | asset_url }}) format("woff2");unicode-range:{{ lat }}}
-    @font-face{font-family:"Stk Sans";font-style:normal;font-weight:400;font-display:swap;src:url({{ 'stk-instrument-sans-latin-ext-400-normal.woff2' | asset_url }}) format("woff2");unicode-range:{{ ext }}}
-    @font-face{font-family:"Stk Sans";font-style:normal;font-weight:500;font-display:swap;src:url({{ 'stk-instrument-sans-latin-ext-500-normal.woff2' | asset_url }}) format("woff2");unicode-range:{{ ext }}}
   {%- endif -%}
   #{{ uid }}{
     {%- if s.ink != blank -%}--stk-ink:{{ s.ink }};{%- endif -%}
@@ -82,6 +71,7 @@
   {{ block.shopify_attributes }}>
   <p class="stk-line">Loading…</p>
 </div>
+{%- if s.type_style == 'signature' and own_fonts != true -%}<link rel="stylesheet" href="{{ 'stockist-fonts.css' | asset_url }}">{%- endif -%}
 <link rel="stylesheet" href="{{ 'stockist-map.css' | asset_url }}">
 <script src="{{ 'stockist-map.js' | asset_url }}" defer></script>
 
