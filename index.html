@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Put the app's client ID here before publishing. -->
+<meta name="shopify-api-key" content="fcefe4f62810be2af52ac2648a13f24d">
+<title>The Stockist</title>
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<style>
+  :root{--ink:#221a21;--muted:#6a6169;--line:#e7e2e6;--bg:#f6f3f1;--card:#fff;--accent:#4a2545;--accent-soft:#f1e9f0;--good:#0b6b4f;--warn:#8a6116;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  main{max-width:940px;margin:0 auto;padding:22px 16px 80px;display:grid;gap:16px}
+  p,li{text-wrap:pretty}
+  .top{display:flex;gap:14px;align-items:center;padding:6px 2px 2px}
+  .top svg{flex:none;border-radius:12px}
+  h1{font:400 28px/1.15 var(--serif);margin:0;letter-spacing:-.01em;text-wrap:balance}
+  h1 em{font-style:italic}
+  .top .sub{margin:3px 0 0}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:5px;background:#ece7ea;border-radius:14px;position:sticky;top:8px;z-index:6}
+  .tabs button{flex:1 1 auto;border:0;background:none;border-radius:10px;padding:9px 14px;font-weight:600;color:var(--muted);display:inline-flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap}
+  .tabs button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(34,26,33,.12)}
+  .tabs .n{background:var(--accent);color:#fff;border-radius:999px;font-size:11px;line-height:1;padding:3px 7px}
+  h2{font-size:16px;margin:0 0 4px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  h3{font-size:14px;margin:18px 0 0}
+  p{margin:0 0 8px}
+  .sub{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+  .lead{background:var(--accent);color:#fff;border:0}
+  .lead .sub,.lead .hint{color:#e3d3e0}
+  .lead a{color:#fff}
+  .lead .steps li::marker{color:#e3d3e0}
+  .lead button.plain{color:#fff;text-decoration:underline}
+  .empty{text-align:center;padding:26px 10px 8px;display:grid;gap:6px;justify-items:center}
+  .empty b{font:400 22px/1.2 var(--serif)}
+  .empty b em{font-style:italic}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+  @media(max-width:640px){.row,.row3{grid-template-columns:1fr}}
+  label{display:grid;gap:4px;margin:10px 0;font-weight:500}
+  label small,.hint{font-weight:400;color:var(--muted);font-size:13px}
+  input[type=text],input[type=email],input[type=search],input[type=number],textarea,select{font:inherit;padding:9px 12px;border:1px solid #b9b0b7;border-radius:10px;background:#fff;color:var(--ink);width:100%}
+  .check{display:flex;gap:8px;align-items:flex-start;font-weight:500}
+  .check input{margin-top:3px}
+  button,.btn{font:inherit;font-weight:600;border-radius:10px;padding:8px 14px;border:1px solid #b9b0b7;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.plain{border:0;background:none;color:var(--accent);padding:0;font-weight:600}
+  button.danger{color:#b42318}
+  button[disabled]{opacity:.5;cursor:wait}
+  .steps{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}
+  a{color:var(--accent);font-weight:500}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#e4e5e7;font-size:12px;font-weight:600;white-space:nowrap}
+  .pill.pro{background:var(--accent-soft);color:var(--accent)}
+  .pill.good{background:#d3f0e3;color:var(--good)}
+  .pill.warn{background:#ffeab5;color:var(--warn)}
+  .seg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+  .seg button{border-radius:999px;font-weight:500}
+  .check input,input[type=checkbox]{accent-color:var(--accent)}
+  .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tablewrap{overflow-x:auto;margin-top:10px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  td.acts{white-space:nowrap;text-align:right}
+  td.acts button{margin-left:10px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .bar input[type=search]{max-width:300px}
+  .pend{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
+  .pend .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .form{border:1px solid var(--line);border-radius:14px;padding:6px 18px 18px;margin:14px 0;background:#fbf9fa}
+  .formacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  details summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:8px}
+  .err{color:#b42318}
+  .tip{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px}
+  .tip button{width:18px;height:18px;border-radius:50%;padding:0;font-size:11px;line-height:1;color:var(--muted);border-color:#b5b9bd}
+  .tip .pop{position:absolute;z-index:5;top:24px;left:-8px;width:260px;background:#202223;color:#fff;font-weight:400;font-size:13px;padding:10px 12px;border-radius:8px}
+  main>*{min-width:0}
+  @media(max-width:560px){.tabs{flex-wrap:nowrap;gap:2px;padding:4px}.tabs button{padding:9px 6px;font-size:13px;flex:1 1 0;gap:4px}.card{padding:18px 16px}}
+  @media(max-width:640px){
+    thead{display:none}
+    tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+    tbody td{border:0;padding:0}
+    tbody td:nth-child(1){grid-column:1;grid-row:1} tbody td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+    tbody td:nth-child(2){grid-column:1;grid-row:2;color:var(--muted)} tbody td:nth-child(5){grid-column:2;grid-row:2}
+    tbody td:nth-child(3){grid-column:1/-1;grid-row:3;color:var(--muted)}
+  }
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
+  .stat{background:var(--accent-soft);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font:400 28px/1.15 var(--serif)}
+  .stat span{color:var(--muted);font-size:13px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px}
+  .rank{list-style:none;margin:6px 0 0;padding:0}
+  .rank li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .rank li span:last-child{color:var(--muted);white-space:nowrap}
+  .quote{border-left:3px solid var(--line);padding:2px 0 2px 10px;color:var(--muted);font-size:13px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"><p class="sub">Loading your stockists…</p></main>
+<script>
+// The Stockist: Retailer Map. Embedded admin page. Talks to the "locator" edge function with an App Bridge session token.
+var FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/locator/admin';
+var APP_HANDLE = 'the-stockist';
+var state = null, ui = { q: '', editing: null, form: null, file: null, busy: false, tab: 'list' };
+var seen = function (k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } };
+var mark = function (k) { try { localStorage.setItem(k, '1'); } catch (e) {} };
+var demo = /[?&]demo=1/.test(location.search) && location.protocol === 'file:'; // local previews only
+
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    var v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c) {
+  if (c == null || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+  el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+}
+function call(action, extra) {
+  if (demo) return window.demoCall(action, extra || {});
+  return shopify.idToken().then(function (token) {
+    var body = { action: action };
+    for (var k in (extra || {})) body[k] = extra[k];
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (!r.ok) throw new Error(j.error || 'Something went wrong. Please reload and try again.');
+      return j;
+    });
+  });
+}
+function note(msg, isError) { try { shopify.toast.show(msg, { isError: !!isError }); } catch (e) {} }
+function storeHandle() { return state.shop.replace('.myshopify.com', ''); }
+function plansLink(text) {
+  return h('a', { href: 'https://admin.shopify.com/store/' + storeHandle() + '/charges/' + APP_HANDLE + '/pricing_plans', target: '_top' }, text);
+}
+function tip(text) {
+  var pop = h('span', { class: 'pop', role: 'tooltip', hidden: true }, text);
+  return h('span', { class: 'tip' }, h('button', { type: 'button', 'aria-label': 'What is this?', onclick: function (e) { e.preventDefault(); pop.hidden = !pop.hidden; } }, 'i'), pop);
+}
+function live() { return state.stockists.filter(function (s) { return s.status === 'live'; }); }
+function pending() { return state.stockists.filter(function (s) { return s.status === 'pending'; }); }
+function whereLine(s) {
+  var city = [s.city, s.st || s.region].filter(Boolean).join(', ');
+  return [s.kind === 'shop' ? s.address : '', [city, s.kind === 'shop' ? s.zip : ''].filter(Boolean).join(' '), s.country && s.country !== 'United States' ? s.country : ''].filter(Boolean).join(', ');
+}
+function reload(msg) {
+  return call('load').then(function (j) { state = j; draw(); if (msg) note(msg); });
+}
+function run(btn, p, done) {
+  if (btn) btn.disabled = true;
+  return p.then(done).catch(function (e) { note(e.message, true); }).then(function () { if (btn) btn.disabled = false; });
+}
+
+// ---------- cards ----------
+function setupCard() {
+  var s = state, n = live().length;
+  if (seen('stk-setup-done')) return null;
+  var editor = 'https://' + s.shop + '/admin/themes/current/editor?template=page&addAppBlockId=' + s.client_id + '/stockist-map&target=newAppsSection';
+  return h('section', { class: 'card lead' },
+    h('h2', null, 'Three steps to your map'),
+    h('ol', { class: 'steps' },
+      h('li', null, h('strong', null, 'Add your stockists. '), n ? n + (n === 1 ? ' is' : ' are') + ' on your map so far.' : 'Add them one at a time below, or bring in a whole list under ',
+        n ? null : h('button', { type: 'button', class: 'plain', onclick: function () { go('add'); } }, 'Add many'), n ? null : '.'),
+      h('li', null, h('strong', null, 'Put the map on a page. '), 'Create a page such as “Stockists” under Online Store, then Pages. Then ',
+        h('a', { href: editor, target: '_top' }, 'open the theme editor'), ', choose that page at the top, add the “Stockist map” block, and save. Colors, fonts, and wording are all set there.'),
+      h('li', null, h('strong', null, 'Link to it. '), 'Add the page to your menu or footer under Online Store, then Navigation.')),
+    h('p', { style: 'margin:12px 0 0' }, h('button', { type: 'button', class: 'plain', onclick: function () { mark('stk-setup-done'); draw(); } }, 'Done, hide these steps')));
+}
+function planName() { return state.plan === 'pro' ? 'Pro' : state.plan === 'plus' ? 'Plus' : 'Free'; }
+function planCard() {
+  var s = state, n = live().length, cap = s.limit || s.free_limit, full = n >= cap, free = s.plan === 'free';
+  return h('section', { class: 'card' },
+    h('h2', null, 'Your plan ', h('span', { class: 'pill ' + (full ? 'warn' : free ? '' : 'good') }, planName())),
+    h('p', null, n + ' of ' + cap.toLocaleString() + ' stockists used on the ' + planName() + ' plan.' + (full && s.plan !== 'pro' ? ' Upgrade to add more.' : '')),
+    n > cap ? h('p', { class: 'sub' }, 'Your map shows the first ' + cap + ' you added. The rest are saved and come back when you upgrade.') : null,
+    s.plan === 'pro' ? null : h('ul', { class: 'hint', style: 'margin:0 0 8px;padding-left:18px' },
+      free ? h('li', null, 'Plus, $9 a month: up to ' + s.plus_limit + ' stockists and Google Sheets sync.') : null,
+      h('li', null, 'Pro, $19 a month: up to ' + s.hard_limit.toLocaleString() + ' stockists, new retailers found for you, applications from shops, and visitor reports.')),
+    h('p', null, plansLink(free ? 'See plans' : 'Manage your plan')));
+}
+function pendingCard() {
+  var rows = pending();
+  if (!rows.length) return null;
+  var act = function (s, to, msg) {
+    return function (ev) { run(ev.currentTarget, call('status', { id: s.id, to: to }), function () { return reload(msg); }); };
+  };
+  return h('section', { class: 'card' },
+    h('h2', null, 'Waiting for your OK ', h('span', { class: 'pill warn' }, String(rows.length))),
+    h('p', { class: 'sub' }, 'New retailers found on your orders, and shops that applied on your site. Nothing shows on your map until you add it here.'),
+    rows.map(function (s) {
+      var city = [s.city, s.st || s.region].filter(Boolean).join(', ');
+      return h('div', { class: 'pend' },
+        h('div', null, h('strong', null, s.name), h('div', { class: 'hint' }, whereLine(s) + (s.source === 'application' ? ' · Applied on your site' : s.source_ref ? ' · ' + (s.source === 'faire' ? 'Faire' : 'Wholesale') + ' order ' + s.source_ref : '')),
+          s.source === 'application' && s.contact ? h('div', { class: 'hint' }, [s.contact.person, s.contact.email ? h('a', { href: 'mailto:' + s.contact.email }, s.contact.email) : null, s.website ? h('a', { href: s.website, target: '_blank', rel: 'noopener' }, s.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : null].filter(Boolean).reduce(function (acc, x, i) { if (i) acc.push(' · '); acc.push(x); return acc; }, [])) : null,
+          s.source === 'application' && s.contact && s.contact.message ? h('p', { class: 'quote', style: 'margin:6px 0 0' }, s.contact.message) : null),
+        h('div', { class: 'acts' },
+          h('button', { type: 'button', class: 'primary', onclick: act(s, 'shop', s.name + ' is on your map.') }, 'Add as a shop to visit'),
+          h('button', { type: 'button', onclick: act(s, 'online', s.name + ' is listed with ' + (city || 'the city') + ' only.') }, 'Add as online only'),
+          h('button', { type: 'button', class: 'plain', onclick: act(s, 'skip', 'Left off your map.') }, 'Don’t list')),
+        h('div', { class: 'hint' }, 'A shop to visit shows the street address and a pin. Online only shows ' + (city || 'the city and state') + ', which is best when the address is someone’s home.'));
+    }));
+}
+
+function blankForm() { return { name: '', kind: 'shop', online: false, address: '', city: '', state: '', zip: '', country: 'United States', website: '', instagram: '', phone: '', lat: '', lon: '', tags: '', hours: '', note: '', photo: '' }; }
+function formFrom(s) {
+  return { id: s.id, name: s.name, kind: s.kind, online: !!s.online, address: s.address || '', city: s.city || '', state: s.st || s.region || '', zip: s.zip || '',
+    country: s.country || '', website: s.website || '', instagram: s.instagram || '', phone: s.phone || '', lat: s.lat == null ? '' : s.lat, lon: s.lon == null ? '' : s.lon,
+    tags: (s.tags || []).join(', '), hours: s.hours || '', note: s.note || '', photo: s.photo || '' };
+}
+function stockistForm() {
+  var f = ui.form, box = h('div', { class: 'form' });
+  var txt = function (key, attrs) {
+    var a = { type: 'text', value: f[key] };
+    for (var k in (attrs || {})) a[k] = attrs[k];
+    var el = h('input', a);
+    el.addEventListener('input', function () { f[key] = el.value; });
+    return el;
+  };
+  var field = function (label, input, hint) { return h('label', null, label, input, hint ? h('small', null, hint) : null); };
+  var paint = function () {
+    box.innerHTML = '';
+    var shop = f.kind === 'shop';
+    var seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'How it shows' },
+      h('button', { type: 'button', class: shop ? 'on' : '', 'aria-pressed': shop ? 'true' : 'false', onclick: function () { f.kind = 'shop'; paint(); } }, 'A shop to visit'),
+      h('button', { type: 'button', class: shop ? '' : 'on', 'aria-pressed': shop ? 'false' : 'true', onclick: function () { f.kind = 'online'; paint(); } }, 'Online or by appointment'));
+    var also = h('input', { type: 'checkbox', checked: f.online });
+    also.addEventListener('change', function () { f.online = also.checked; });
+    add(box, [
+      h('h3', null, f.id ? 'Edit ' + f.name : 'Add a stockist'),
+      field('Name', txt('name', { maxlength: 120, placeholder: 'Maple & Main Pet Supply' })),
+      h('label', null, 'How it shows', seg, h('small', null, shop
+        ? 'Shoppers see the street address, a pin on the map, and directions.'
+        : 'Shoppers see the city and state only, with no street address or pin. Choose this when the address is someone’s home.')),
+      shop ? field('Street address', txt('address', { maxlength: 200, placeholder: '123 Main St, Suite 2' })) : null,
+      h('div', { class: 'row3' },
+        field('City', txt('city', { maxlength: 80 })),
+        field('State or region', txt('state', { maxlength: 60, placeholder: 'IL' })),
+        shop ? field('Zip or postal code', txt('zip', { maxlength: 20 })) : h('span')),
+      field('Country', txt('country', { maxlength: 60 })),
+      h('div', { class: 'row' },
+        field('Website', txt('website', { maxlength: 300, placeholder: 'mapleandmain.com' })),
+        field('Instagram', txt('instagram', { maxlength: 80, placeholder: '@mapleandmain' }))),
+      shop ? h('div', { class: 'row' },
+        field('Phone', txt('phone', { maxlength: 40 })),
+        h('label', { class: 'check', style: 'align-self:end;margin-bottom:18px' }, also, h('span', null, 'Also sells online', h('small', { style: 'display:block' }, 'Adds an “Online” badge next to “In store”.')))) : null,
+      h('details', { open: !!(f.tags || f.hours || f.note || f.photo) }, h('summary', null, 'More details'),
+        field('Filters', txt('tags', { maxlength: 260, placeholder: 'Full collection, Gift shop' }), 'Your own labels, separated by commas. Shoppers can filter your map by them. Up to 8.'),
+        h('div', { class: 'row' },
+          field('Hours', txt('hours', { maxlength: 200, placeholder: 'Tue to Sun, 10 to 6' })),
+          field('Photo link', txt('photo', { maxlength: 400, placeholder: 'https://…' }), 'A link to a photo of the shop. Upload one under Content, then Files, and paste its link.')),
+        field('Note', txt('note', { maxlength: 240, placeholder: 'Carries the full collection.' }), 'One line shown on the card.')),
+      shop ? h('details', null, h('summary', null, 'Adjust the pin'),
+        h('p', { class: 'hint', style: 'margin-top:8px' }, 'We place the pin from the address. To move it, paste the latitude and longitude here. In Google Maps, right-click the spot and choose the numbers at the top of the menu to copy them.'),
+        h('div', { class: 'row' }, field('Latitude', txt('lat', { inputmode: 'decimal', placeholder: '41.8781' })), field('Longitude', txt('lon', { inputmode: 'decimal', placeholder: '-87.6298' })))) : null,
+      h('div', { class: 'formacts' },
+        h('button', { type: 'button', class: 'primary', onclick: function (ev) {
+          run(ev.currentTarget, call('save', { stockist: f }), function (j) {
+            ui.form = null;
+            return reload(j.no_pin ? 'Saved. We couldn’t place a pin from that address, so it shows in the list only. Edit it to add one.' : 'Saved.');
+          });
+        } }, f.id ? 'Save changes' : 'Add to map'),
+        h('button', { type: 'button', onclick: function () { ui.form = null; draw(); } }, 'Cancel'),
+        f.id ? h('button', { type: 'button', class: 'plain danger', onclick: function (ev) {
+          run(ev.currentTarget, call('status', { id: f.id, to: 'delete' }), function () { ui.form = null; return reload('Removed.'); });
+        } }, 'Delete this stockist') : null)
+    ]);
+  };
+  paint();
+  return box;
+}
+function listCard() {
+  var all = state.stockists.filter(function (s) { return s.status !== 'pending'; });
+  var q = ui.q.toLowerCase().trim();
+  var rows = all.filter(function (s) { return !q || [s.name, s.city, s.region, s.st, s.country].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var shown = rows.slice(0, 200);
+  var search = h('input', { type: 'search', placeholder: 'Search by name or place', 'aria-label': 'Search your stockists', value: ui.q });
+  var body = h('div');
+  var paint = function () {
+    body.innerHTML = '';
+    if (!all.length) { add(body, ui.form ? null : h('div', { class: 'empty' }, h('b', null, 'Your map is ', h('em', null, 'ready for its first pin')), h('p', { class: 'sub' }, 'Add a stockist here, or bring in a whole list at once.'),
+      h('div', { class: 'formacts' }, h('button', { type: 'button', class: 'primary', onclick: function () { ui.form = blankForm(); draw(); } }, 'Add a stockist'), h('button', { type: 'button', onclick: function () { go('add'); } }, 'Bring in a list')))); return; }
+    if (!rows.length) { add(body, h('p', { class: 'sub', style: 'margin-top:10px' }, 'Nothing matches that search.')); return; }
+    add(body, h('div', { class: 'tablewrap' }, h('table', null,
+      h('thead', null, h('tr', null, h('th', null, 'Stockist'), h('th', null, 'Where'), h('th', null, 'Shows as'), h('th', null, ''), h('th', null, ''))),
+      h('tbody', null, shown.map(function (s) {
+        var hid = s.status === 'hidden';
+        return h('tr', null,
+          h('td', null, h('strong', null, s.name), s.website ? h('div', { class: 'hint' }, s.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : null,
+            s.tags && s.tags.length ? h('div', { class: 'hint' }, s.tags.join(', ')) : null),
+          h('td', null, whereLine(s)),
+          h('td', null, s.kind === 'shop' ? 'Shop to visit' + (s.online ? ', online' : '') : 'Online only',
+            s.kind === 'shop' && s.lat == null ? h('div', { class: 'hint' }, 'No pin yet') : null),
+          h('td', null, h('span', { class: 'pill ' + (hid ? '' : 'good') }, hid ? 'Hidden' : 'On your map')),
+          h('td', { class: 'acts' },
+            h('button', { type: 'button', class: 'plain', onclick: function () { ui.form = formFrom(s); draw(); document.querySelector('.form').scrollIntoView({ block: 'center' }); } }, 'Edit'),
+            h('button', { type: 'button', class: 'plain', onclick: function (ev) {
+              run(ev.currentTarget, call('status', { id: s.id, to: hid ? 'show' : 'hide' }), function () { return reload(hid ? 'Back on your map.' : 'Hidden from your map.'); });
+            } }, hid ? 'Show' : 'Hide')));
+      })))));
+    if (rows.length > shown.length) add(body, h('p', { class: 'hint', style: 'margin-top:8px' }, 'Showing the first 200 of ' + rows.length + '. Search to find the rest.'));
+  };
+  var t = null;
+  search.addEventListener('input', function () {
+    clearTimeout(t);
+    t = setTimeout(function () { ui.q = search.value; q = ui.q.toLowerCase().trim(); rows = all.filter(function (s) { return !q || [s.name, s.city, s.region, s.st, s.country].join(' ').toLowerCase().indexOf(q) >= 0; }); shown = rows.slice(0, 200); paint(); }, 150);
+  });
+  paint();
+  return h('section', { class: 'card' },
+    h('div', { class: 'bar' }, h('h2', null, 'Your stockists'),
+      h('div', { class: 'bar' }, all.length > 8 ? search : null,
+        h('button', { type: 'button', class: 'primary', onclick: function () { ui.form = blankForm(); draw(); document.querySelector('.form').scrollIntoView({ block: 'center' }); } }, 'Add a stockist'))),
+    ui.form ? stockistForm() : null,
+    body,
+    h('p', { class: 'hint', style: 'margin-top:10px' }, 'Changes reach your storefront within five minutes.'));
+}
+
+// ---------- spreadsheet ----------
+function parseCsv(text) {
+  var rows = [], row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur); cur = '';
+      if (row.some(function (x) { return x.trim() !== ''; })) rows.push(row);
+      row = [];
+    } else cur += c;
+  }
+  row.push(cur);
+  if (row.some(function (x) { return x.trim() !== ''; })) rows.push(row);
+  return rows;
+}
+var COLS = {
+  name: ['name', 'store name', 'store', 'title', 'company', 'business name', 'location name', 'retailer', 'stockist'],
+  address: ['address', 'address 1', 'address1', 'street', 'street address', 'address line 1'],
+  address2: ['address 2', 'address2', 'address line 2', 'suite', 'unit'],
+  city: ['city', 'town'],
+  state: ['state', 'province', 'region', 'state/province', 'state or province', 'province code', 'state code'],
+  zip: ['zip', 'zip code', 'postal code', 'postcode', 'postal', 'zip/postal code'],
+  country: ['country', 'country name'],
+  lat: ['lat', 'latitude'],
+  lon: ['lon', 'lng', 'long', 'longitude'],
+  website: ['website', 'url', 'web', 'site', 'link'],
+  phone: ['phone', 'phone number', 'telephone'],
+  instagram: ['instagram', 'ig', 'instagram handle'],
+  kind: ['type', 'kind', 'shows as'],
+  tags: ['tags', 'tag', 'filters', 'category', 'categories'],
+  hours: ['hours', 'opening hours', 'business hours'],
+  note: ['note', 'notes', 'description'],
+  photo: ['photo', 'image', 'photo url', 'image url']
+};
+function readSheet(text) {
+  var grid = parseCsv(text);
+  if (grid.length < 2) return { error: 'That file needs a header row and at least one stockist.' };
+  var head = grid[0].map(function (x) { return x.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); });
+  var at = {};
+  for (var k in COLS) { for (var i = 0; i < head.length; i++) if (COLS[k].indexOf(head[i]) >= 0) { at[k] = i; break; } }
+  if (at.name == null || at.city == null) return { error: 'We couldn’t find a “Name” and a “City” column. Download the starter file to see the layout.' };
+  var rows = grid.slice(1).map(function (r) {
+    var get = function (key) { return at[key] == null ? '' : String(r[at[key]] || '').trim(); };
+    return { name: get('name'), kind: /online|appointment/i.test(get('kind')) ? 'online' : 'shop', online: /online/i.test(get('kind')) && /store|shop|brick|visit/i.test(get('kind')),
+      address: [get('address'), get('address2')].filter(Boolean).join(', '), city: get('city'), state: get('state'), zip: get('zip'), country: get('country'),
+      lat: get('lat'), lon: get('lon'), website: get('website'), phone: get('phone'), instagram: get('instagram'),
+      tags: get('tags'), hours: get('hours'), note: get('note'), photo: get('photo') };
+  }).filter(function (r) { return r.name; });
+  rows.forEach(function (r) { if (r.online) r.kind = 'shop'; });
+  return { rows: rows, found: Object.keys(at) };
+}
+function download(name, text, type) {
+  var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: type || 'text/csv' })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function csvCell(v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function importCard() {
+  var out = h('div');
+  var pick = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': 'Choose a spreadsheet saved as CSV' });
+  var show = function () {
+    out.innerHTML = '';
+    var f = ui.file;
+    if (!f) return;
+    if (f.error) { add(out, h('p', { class: 'err' }, f.error)); return; }
+    if (f.done) {
+      var d = f.done, bits = [];
+      if (d.added) bits.push(d.added + ' added');
+      if (d.updated) bits.push(d.updated + ' updated');
+      if (d.bad) bits.push(d.bad + ' skipped for a missing name or city');
+      add(out, h('p', null, h('strong', null, bits.join(', ') || 'Nothing new to add', '.')));
+      if (d.over) add(out, h('p', null, d.over + ' didn’t fit on the ' + planName() + ' plan. ', plansLink('See plans'), ' to add the rest, then choose the file again.'));
+      if (d.no_pin.length) add(out, h('p', { class: 'hint' }, 'No pin could be placed for ' + d.no_pin.length + ' of them, so they show in the list only: ' + d.no_pin.slice(0, 12).join(', ') + (d.no_pin.length > 12 ? ', and more' : '') + '. Edit each one to add a pin.'));
+      return;
+    }
+    var online = f.rows.filter(function (r) { return r.kind === 'online'; }).length;
+    add(out, [
+      h('p', null, h('strong', null, f.rows.length + (f.rows.length === 1 ? ' stockist' : ' stockists') + ' found'), ' in ' + f.name + '.' + (online ? ' ' + online + ' marked online will show their city only.' : '')),
+      f.progress ? h('p', { class: 'sub', role: 'status' }, f.progress) : null,
+      h('button', { type: 'button', class: 'primary', disabled: ui.busy, onclick: function () {
+        ui.busy = true;
+        var total = { added: 0, updated: 0, over: 0, bad: 0, no_pin: [] }, i = 0;
+        var step = function () {
+          if (i >= f.rows.length) { ui.busy = false; f.done = total; return reload('Spreadsheet added.'); }
+          f.progress = 'Adding ' + Math.min(i + 20, f.rows.length) + ' of ' + f.rows.length + '…'; show();
+          return call('import', { rows: f.rows.slice(i, i + 20) }).then(function (j) {
+            total.added += j.added; total.updated += j.updated; total.over += j.over; total.bad += j.bad; total.no_pin = total.no_pin.concat(j.no_pin);
+            i += 20; return step();
+          });
+        };
+        step().catch(function (e) { ui.busy = false; f.error = e.message + (total.added ? ' ' + total.added + ' were added before it stopped.' : ''); show(); });
+      } }, 'Add them to your map')
+    ]);
+  };
+  pick.addEventListener('change', function () {
+    var file = pick.files && pick.files[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) { ui.file = { error: 'That file is larger than 3 MB. Split it into smaller files and add them one at a time.' }; show(); return; }
+    file.text().then(function (t) {
+      var r = readSheet(t);
+      ui.file = r.error ? { error: r.error } : { name: file.name, rows: r.rows.slice(0, state.hard_limit) };
+      show();
+    });
+  });
+  show();
+  var HEAD = 'Name,Type,Address,City,State,Zip,Country,Website,Instagram,Phone,Latitude,Longitude,Filters,Hours,Note,Photo';
+  var starter = HEAD + '\n' +
+    'Maple & Main Pet Supply,Shop,123 Main St,Chicago,IL,60601,United States,mapleandmain.com,@mapleandmain,(312) 555-0142,,,"Full collection, Gift shop","Tue to Sun, 10 to 6",,\n' +
+    'Biscuit & Co.,Online,,Austin,TX,,United States,biscuitandco.com,,,,,,,,\n';
+  return h('section', { class: 'card' },
+    h('h2', null, 'Bring in a spreadsheet'),
+    h('p', { class: 'sub' }, 'Moving from another store locator, or have a list already? Save it as a CSV file and add everyone at once. Rows already on your map are updated, never doubled.'),
+    h('p', null, pick),
+    out,
+    h('p', { class: 'hint' }, 'Needs a Name and a City column. Address, State, Zip, Country, Website, Instagram, Phone, Latitude, Longitude, Filters, Hours, Note, and Photo are read when present. Put “Online” in a Type column to show the city only. ',
+      h('button', { type: 'button', class: 'plain', onclick: function () { download('stockists-starter.csv', starter); } }, 'Download a starter file'), ' or ',
+      h('button', { type: 'button', class: 'plain', onclick: function () {
+        var lines = [HEAD].concat(state.stockists.filter(function (s) { return s.status !== 'pending'; }).map(function (s) {
+          return [s.name, s.kind === 'shop' ? (s.online ? 'Shop and online' : 'Shop') : 'Online', s.address, s.city, s.st || s.region, s.zip, s.country, s.website, s.instagram, s.phone, s.lat, s.lon, (s.tags || []).join(', '), s.hours, s.note, s.photo].map(csvCell).join(',');
+        }));
+        download('stockists.csv', lines.join('\n') + '\n');
+      } }, 'download your current list'), '.'),
+    state.world_pins ? null : h('p', { class: 'hint' }, 'Pins are placed automatically for U.S. addresses. For other countries, include Latitude and Longitude columns.'));
+}
+
+// ---------- new retailers from orders ----------
+function intakeCard() {
+  var s = state, c = s.settings, paid = s.plan === 'pro';
+  var dirty = false, saveBtn;
+  var touch = function () { dirty = true; saveBtn.hidden = false; };
+  var faire = h('input', { type: 'checkbox', checked: c.intake_faire, disabled: !paid });
+  faire.addEventListener('change', function () { c.intake_faire = faire.checked; touch(); });
+  var tag = h('input', { type: 'text', maxlength: 40, value: c.intake_tag, placeholder: 'wholesale', disabled: !paid });
+  tag.addEventListener('input', function () { c.intake_tag = tag.value; touch(); });
+  var mailOn = h('input', { type: 'checkbox', checked: c.notify_on, disabled: !paid });
+  mailOn.addEventListener('change', function () { c.notify_on = mailOn.checked; touch(); });
+  var mail = h('input', { type: 'email', maxlength: 200, value: c.notify_email, placeholder: s.email || 'you@yourstore.com', disabled: !paid });
+  mail.addEventListener('input', function () { c.notify_email = mail.value; touch(); });
+  saveBtn = h('button', { type: 'button', class: 'primary', hidden: true, onclick: function (ev) {
+    run(ev.currentTarget, call('save_settings', { settings: c }), function (j) { state.settings = j.settings; dirty = false; draw(); note('Saved.'); });
+  } }, 'Save');
+  var on = c.intake_faire || !!c.intake_tag;
+  var access = paid && !s.orders_ok ? h('p', null,
+    h('button', { type: 'button', class: 'primary', onclick: function (ev) {
+      var b = ev.currentTarget; b.disabled = true;
+      Promise.resolve(shopify.scopes.request(['read_orders'])).then(function (r) {
+        if (r && r.result && r.result !== 'granted-all') throw new Error('Order access wasn’t granted, so nothing changed.');
+        return reload('Order access granted.');
+      }).catch(function (e) { note(e.message || 'Order access wasn’t granted.', true); }).then(function () { b.disabled = false; });
+    } }, 'Allow order access'),
+    h('span', { class: 'hint', style: 'margin-left:10px' }, 'Needed once. We read the ship-to business name and address on matching orders from the last 45 days, and nothing else.')) : null;
+  return h('section', { class: 'card' },
+    h('h2', null, 'Find new retailers for me ', paid ? null : h('span', { class: 'pill pro' }, 'Pro plan')),
+    h('p', { class: 'sub' }, 'Each morning we look through your new wholesale orders. When a retailer orders for the first time, they wait here for your OK. Nothing is added to your map on its own.'),
+    paid ? null : h('p', null, 'This comes with the Pro plan. ', plansLink('See plans')),
+    access,
+    h('label', { class: 'check' }, faire, h('span', null, 'Orders from Faire', tip('Faire is a wholesale marketplace where shops order from brands. When Faire is connected to your Shopify store, each Faire order arrives with the shop’s name and address.'),
+      h('small', { style: 'display:block' }, 'Works when your Faire account sends its orders to this Shopify store.'))),
+    h('label', null, 'Orders with this tag', tag, h('small', null, 'For wholesale orders placed another way. We read the company name on the shipping address, so orders without one are passed over. Leave empty to skip.')),
+    h('h3', null, 'When someone new is waiting'),
+    h('label', { class: 'check', style: 'margin-top:10px' }, mailOn, h('span', null, 'Email me with a review link', h('small', { style: 'display:block' }, s.email_ready
+      ? 'One email each morning there is someone new, with a button for each retailer.'
+      : 'Emails aren’t switched on yet. New retailers still wait for you on this page.'))),
+    h('label', null, 'Send it to', mail, h('small', null, 'Leave empty to use your store’s contact email.')),
+    h('div', { class: 'formacts' }, saveBtn,
+      paid && s.orders_ok && on ? h('button', { type: 'button', onclick: function (ev) {
+        if (dirty) return note('Save your changes first.', true);
+        run(ev.currentTarget, call('check_now'), function (j) {
+          return reload(j.added ? j.added + (j.added === 1 ? ' new retailer is' : ' new retailers are') + ' waiting for your OK.' : 'No new retailers since the last check.');
+        });
+      } }, 'Check now') : null),
+    s.last_intake_at ? h('p', { class: 'hint', style: 'margin-top:8px' }, 'Last checked ' + new Date(s.last_intake_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.') : null);
+}
+// ---------- more ways to add stockists ----------
+function moreWaysCard() {
+  var s = state, c = s.settings, paid = s.plan !== 'free';
+  var link = h('input', { type: 'text', maxlength: 400, value: c.sheet_url || '', placeholder: 'https://docs.google.com/spreadsheets/d/e/…/pub?output=csv', disabled: !paid, 'aria-label': 'Google Sheet link' });
+  var dirty = false;
+  link.addEventListener('input', function () { dirty = true; });
+  var save = function (ev) {
+    var want = link.value.trim();
+    c.sheet_url = want;
+    run(ev.currentTarget, call('save_settings', { settings: c }), function (j) {
+      state.settings = j.settings; dirty = false;
+      if (want && !j.settings.sheet_url) { draw(); return note('That isn’t a published Google Sheets CSV link. Follow the steps under the box.', true); }
+      draw(); note(want ? 'Sheet linked. We read it every morning.' : 'Sheet unlinked.');
+    });
+  };
+  return h('section', { class: 'card' },
+    h('h2', null, 'More ways to add stockists'),
+    h('h3', { style: 'margin-top:8px' }, 'Keep a Google Sheet in step ', paid ? null : h('span', { class: 'pill pro' }, 'Plus plan')),
+    h('p', { class: 'sub' }, 'Link a sheet and we read it every morning. New rows are added and changed rows are updated. Nobody is removed on its own: hide or delete a stockist here.'),
+    paid ? null : h('p', null, 'This comes with the Plus and Pro plans. ', plansLink('See plans')),
+    h('label', null, 'Published CSV link', link, h('small', null, 'In Google Sheets choose File, Share, Publish to web, pick the sheet, choose “Comma-separated values (.csv)”, and paste the link here. Use the same columns as the starter file above.')),
+    h('div', { class: 'formacts' },
+      h('button', { type: 'button', class: 'primary', disabled: !paid, onclick: save }, 'Save link'),
+      paid && c.sheet_url ? h('button', { type: 'button', onclick: function (ev) {
+        if (dirty) return note('Save the link first.', true);
+        run(ev.currentTarget, call('sync_sheet'), function (j) { return reload((j.added || 0) + ' added, ' + (j.updated || 0) + ' updated from your sheet.' + (j.over ? ' ' + j.over + ' didn’t fit on your plan.' : '')); });
+      } }, 'Read it now') : null),
+    s.last_sheet_at ? h('p', { class: 'hint', style: 'margin-top:8px' }, 'Last read ' + new Date(s.last_sheet_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.') : null,
+    h('h3', null, 'Add your own stores'),
+    h('p', { class: 'sub' }, 'Have shops of your own? Bring in the locations already set up in your Shopify settings, with their addresses and pins.'),
+    h('div', { class: 'formacts' }, h('button', { type: 'button', onclick: function (ev) {
+      var b = ev.currentTarget; b.disabled = true;
+      var ask = s.locations_ok ? Promise.resolve() : Promise.resolve(shopify.scopes.request(['read_locations'])).then(function (r) {
+        if (r && r.result && r.result !== 'granted-all') throw new Error('Location access wasn’t granted, so nothing changed.');
+      });
+      ask.then(function () { return call('add_locations'); }).then(function (j) {
+        return reload(j.added ? j.added + (j.added === 1 ? ' location' : ' locations') + ' added to your map.' : 'Your locations are already on your map.' + (j.over ? ' ' + j.over + ' didn’t fit on your plan.' : ''));
+      }).catch(function (e) { note(e.message || 'That didn’t work. Please try again.', true); }).then(function () { b.disabled = false; });
+    } }, 'Add my Shopify locations')),
+    h('p', { class: 'hint', style: 'margin-top:8px' }, s.locations_ok ? 'Locations with a street address are added. Run it again after you open a new store.' : 'Shopify will ask you to allow this app to see your locations. We read their names and addresses, and nothing else.'));
+}
+
+// ---------- applications from shops ----------
+function applyCard() {
+  var s = state, c = s.settings, pro = s.plan === 'pro';
+  var on = h('input', { type: 'checkbox', checked: !!c.apply_on, disabled: !pro });
+  on.addEventListener('change', function () {
+    c.apply_on = on.checked;
+    run(null, call('save_settings', { settings: c }), function (j) { state.settings = j.settings; note(on.checked ? 'Shops can now apply on your stockist page.' : 'Applications are closed.'); });
+  });
+  return h('section', { class: 'card' },
+    h('h2', null, 'Let shops apply to carry you ', pro ? null : h('span', { class: 'pill pro' }, 'Pro plan')),
+    h('p', { class: 'sub' }, 'Adds a short form to your stockist page. Each application waits at the top of this page for your OK, with the shop’s email so you can reply. Nothing is listed until you add it.'),
+    pro ? null : h('p', null, 'This comes with the Pro plan. ', plansLink('See plans')),
+    h('label', { class: 'check' }, on, h('span', null, 'Show the application form on my stockist page', h('small', { style: 'display:block' }, 'Change its button wording and turn it off for one page in the theme editor, under the Stockist map block.'))));
+}
+
+// ---------- reports ----------
+function reportCard() {
+  var s = state, pro = s.plan === 'pro';
+  var body = h('div');
+  var n = function (v) { return (v || 0).toLocaleString(); };
+  var rank = function (title, rows, label, empty, hint) {
+    return h('div', null, h('h3', null, title), hint ? h('p', { class: 'hint', style: 'margin:2px 0 0' }, hint) : null,
+      rows.length ? h('ul', { class: 'rank' }, rows.map(function (r) { return h('li', null, h('span', null, label(r)), h('span', null, n(r.n))); })) : h('p', { class: 'hint', style: 'margin-top:6px' }, empty));
+  };
+  var paint = function () {
+    body.innerHTML = '';
+    var r = ui.report;
+    if (!r) { add(body, h('p', { class: 'sub' }, 'Loading your report…')); return; }
+    if (r.error) { add(body, h('p', { class: 'err' }, r.error)); return; }
+    var t = r.totals || {};
+    add(body, [
+      h('div', { class: 'stats' },
+        h('div', { class: 'stat' }, h('b', null, n(t.view)), h('span', null, 'Map visits')),
+        h('div', { class: 'stat' }, h('b', null, n((t.search || 0) + (t.locate || 0))), h('span', null, 'Searches')),
+        h('div', { class: 'stat' }, h('b', null, n(t.directions)), h('span', null, 'Directions taps')),
+        h('div', { class: 'stat' }, h('b', null, n((t.website || 0) + (t.instagram || 0) + (t.phone || 0))), h('span', null, 'Website, Instagram, and phone taps'))),
+      h('div', { class: 'cols' },
+        rank('Most searched', r.searches || [], function (x) { return x.q; }, 'No searches yet.'),
+        rank('Looked for, nobody listed', r.missing || [], function (x) { return x.q; }, 'Every search found someone.', 'Places shoppers searched where you have no stockist yet.'),
+        rank('Most tapped stockists', r.stockists || [], function (x) { return x.name + (x.where ? ', ' + x.where : ''); }, 'No taps yet.'))
+    ]);
+  };
+  if (pro && !ui.report && !ui.reportAsked) {
+    ui.reportAsked = true;
+    call('report').then(function (j) { ui.report = j.report; }).catch(function (e) { ui.report = { error: e.message }; }).then(paint);
+  }
+  if (pro) paint();
+  return h('section', { class: 'card' },
+    h('h2', null, 'How shoppers use your map ', pro ? h('span', { class: 'hint' }, 'Last 30 days') : h('span', { class: 'pill pro' }, 'Pro plan')),
+    pro ? null : h('p', { class: 'sub' }, 'See how many people visit your map, what they search for, which stockists they tap, and where shoppers looked and found nobody.'),
+    pro ? null : h('p', null, 'This comes with the Pro plan. ', plansLink('See plans')),
+    pro ? body : null,
+    pro ? h('p', { class: 'hint', style: 'margin-top:10px' }, 'Counts only. Nothing about the shopper is saved.') : null);
+}
+function requestsCard() {
+  if (!state.requests.length) return null;
+  return h('section', { class: 'card' },
+    h('h2', null, 'Customer data requests'),
+    h('p', { class: 'sub' }, 'A customer asked your store for a copy of their data. Download what this app holds for them and send it along with the rest.'),
+    state.requests.map(function (r) {
+      return h('div', { class: 'pend' },
+        h('div', null, 'Customer ' + r.customer_id, h('div', { class: 'hint' }, 'Asked ' + new Date(r.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }))),
+        h('div', { class: 'acts' },
+          h('button', { type: 'button', onclick: function (ev) {
+            run(ev.currentTarget, call('export', { id: r.id }), function (j) { download('customer-' + r.customer_id + '.json', JSON.stringify(j.export, null, 2), 'application/json'); });
+          } }, 'Download'),
+          h('button', { type: 'button', class: 'plain', onclick: function (ev) {
+            run(ev.currentTarget, call('request_done', { id: r.id }), function () { return reload('Marked as done.'); });
+          } }, 'Mark as done')));
+    }));
+}
+
+var TABS = [['list', 'Stockists'], ['add', 'Add many'], ['grow', 'Grow'], ['reports', 'Reports'], ['plan', 'Plan']];
+function go(tab) { ui.tab = tab; draw(); window.scrollTo(0, 0); }
+function draw() {
+  var app = document.getElementById('app');
+  app.innerHTML = '';
+  var waiting = pending().length, asks = state.requests.length;
+  var pages = {
+    list: [pendingCard(), setupCard(), listCard()],
+    add: [importCard(), moreWaysCard()],
+    grow: [intakeCard(), applyCard()],
+    reports: [reportCard()],
+    plan: [planCard(), requestsCard()]
+  };
+  add(app, [
+    h('header', { class: 'top' },
+      (function () { var w = document.createElement('div'); w.innerHTML = '<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#4a2545"/><path d="M24 40c-4.6-6.4-9.500-10.2-9.500-17a9.500 9.500 0 1 1 19 0c0 6.800-4.900 10.600-9.500 17Z" fill="#f4eee3"/><circle cx="24" cy="22.500" r="3.400" fill="#4a2545"/></svg>'; return w.firstChild; })(),
+      h('div', null, h('h1', null, 'The ', h('em', null, 'Stockist')), h('p', { class: 'sub' }, 'Show shoppers where to find ' + (state.name || 'your products') + ' in person and online.'))),
+    h('nav', { class: 'tabs', 'aria-label': 'Sections' }, TABS.map(function (t) {
+      var n = t[0] === 'list' ? waiting : t[0] === 'plan' ? asks : 0;
+      return h('button', { type: 'button', class: ui.tab === t[0] ? 'on' : '', 'aria-current': ui.tab === t[0] ? 'page' : null, 'data-tab': t[0], onclick: function () { go(t[0]); } }, t[1], n ? h('span', { class: 'n', 'aria-label': n + ' waiting' }, String(n)) : null);
+    })),
+    pages[ui.tab] || pages.list
+  ]);
+}
+function boot() {
+  call('load').then(function (j) { state = j; draw(); }).catch(function (e) {
+    var app = document.getElementById('app');
+    app.innerHTML = '';
+    add(app, h('section', { class: 'card' }, h('h2', null, 'We couldn’t load your stockists'), h('p', { class: 'err' }, e.message),
+      h('button', { type: 'button', onclick: function () { location.reload(); } }, 'Try again')));
+  });
+}
+if (demo) { var sc = document.createElement('script'); sc.src = 'demo.js'; sc.onload = boot; document.head.appendChild(sc); } else boot();
+</script>
+</body>
+</html>

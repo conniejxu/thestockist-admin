@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Review a new retailer</title>
+<style>
+  body{margin:0;background:#f5f3ee;color:#1f1f1f;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:48px 20px}
+  .card{background:#fff;padding:32px 28px;border-radius:18px}
+  h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:32px;line-height:1.15;font-weight:400;margin:0 0 10px;text-wrap:balance}
+  h1 em{font-style:italic}
+  p{margin:0 0 14px;text-wrap:pretty}
+  .muted{color:#6b6b6b;font-size:15px}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#6b6b6b;margin-bottom:10px}
+  .choices{display:grid;gap:10px;margin-top:24px}
+  button{font:inherit;font-size:15px;font-weight:600;padding:14px 20px;border-radius:999px;border:1px solid #1f1f1f;background:#1f1f1f;color:#fff;cursor:pointer}
+  button.alt{background:#fff;color:#1f1f1f}
+  button.quiet{border-color:transparent;background:none;color:#6b6b6b;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+  button[disabled]{opacity:.5;cursor:wait}
+  button:focus-visible{outline:2px solid #8a6f4d;outline-offset:2px}
+  small{text-wrap:balance;display:block;color:#6b6b6b;font-size:14px;margin:-4px 0 6px;text-align:center}
+</style>
+</head>
+<body>
+<main><div class="card" id="card"><p class="muted">One moment…</p></div></main>
+<script>
+// Opened from the "new retailer" email. Reads one waiting retailer and saves the merchant's choice.
+var FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/locator/review';
+var qs = new URLSearchParams(location.search), id = qs.get('id') || '', sig = qs.get('sig') || '';
+var card = document.getElementById('card');
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function head(a, b) { var h1 = el('h1', '', a + ' '); h1.appendChild(el('em', '', b)); return h1; }
+function show(nodes) { card.innerHTML = ''; nodes.forEach(function (n) { if (n) card.appendChild(n); }); }
+function trouble(a, b, line) { show([head(a, b), el('p', 'muted', line)]); }
+function send(body) {
+  return fetch(body ? FN : FN + '?id=' + encodeURIComponent(id) + '&sig=' + encodeURIComponent(sig), body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
+}
+function fail(j) {
+  if (j._status === 403) return trouble('This link', 'isn’t valid', 'Please open the newest email and try again.');
+  if (j._status === 404) return trouble('We couldn’t', 'find that retailer', 'It may have been removed in the app already.');
+  if (j._status === 402) return trouble('Your map', 'is full', j.error || 'Upgrade in the app to add more stockists.');
+  trouble('Something', 'went wrong', 'Please try again in a moment.');
+}
+function settled(j) {
+  var live = j.status === 'live';
+  show([head('Already', 'taken care of'), el('p', '', j.name + (live ? ' is on your stockist map.' : ' is not listed.')),
+    el('p', 'muted', 'You can change this anytime in the app, under Your stockists.')]);
+}
+function done(j) {
+  if (j.done === 'skip') return show([head('Left', 'off your map'), el('p', '', j.name + ' won’t be listed, and we won’t ask about them again.')]);
+  show([head('Added', 'to your map'),
+    el('p', '', j.name + (j.done === 'online' ? ' is now listed as online, with ' + (j.city_line || 'the city') + ' only.' : ' is now listed with its address and a pin.')),
+    el('p', 'muted', 'It can take up to five minutes to show on your store.')]);
+}
+function choose(act, buttons) {
+  buttons.forEach(function (b) { b.disabled = true; });
+  send({ id: id, sig: sig, act: act }).then(function (j) {
+    if (j._status !== 200) return fail(j);
+    if (j.already) return settled(j);
+    done(j);
+  }).catch(function () { trouble('Something', 'went wrong', 'Please check your connection and try again.'); });
+}
+send().then(function (j) {
+  if (j._status !== 200) return fail(j);
+  if (j.status !== 'pending') return settled(j);
+  var b1 = el('button', '', 'Add as a shop to visit'), b2 = el('button', 'alt', 'Add as online only'), b3 = el('button', 'quiet', 'Don’t list this one');
+  var all = [b1, b2, b3];
+  b1.onclick = function () { choose('shop', all); }; b2.onclick = function () { choose('online', all); }; b3.onclick = function () { choose('skip', all); };
+  var box = el('div', 'choices');
+  [b1, el('small', '', 'Shows the street address and a map pin.'), b2,
+    el('small', '', 'Shows ' + (j.city_line || 'the city and state') + ' only. Best for home addresses.'), b3].forEach(function (n) { box.appendChild(n); });
+  var h1 = el('h1', '', 'Add '); h1.appendChild(el('em', '', j.name + '?'));
+  show([el('p', 'eyebrow', (j.store ? j.store + ' · ' : '') + 'New ' + (j.source === 'faire' ? 'Faire ' : 'wholesale ') + 'retailer'), h1,
+    el('p', '', j.where), j.order ? el('p', 'muted', 'First order: ' + j.order) : null, box]);
+}).catch(function () { trouble('Something', 'went wrong', 'Please check your connection and try again.'); });
+</script>
+</body>
+</html>
