@@ -73,7 +73,7 @@
   "name": "Stockist map",
   "target": "section",
   "settings": [
-    { "type": "header", "content": "Headline" },
+    { "type": "header", "content": "Headline and layout" },
     { "type": "text", "id": "eyebrow", "label": "Small label", "default": "Stockists" },
     { "type": "text", "id": "heading", "label": "Headline", "default": "Find us" },
     { "type": "text", "id": "heading_em", "label": "Headline, in italics", "default": "near you", "info": "Shown right after the headline. Leave empty for a plain headline." },
@@ -83,7 +83,6 @@
       "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Centered" } ]
     },
 
-    { "type": "header", "content": "Layout" },
     {
       "type": "select", "id": "layout", "label": "Arrangement", "default": "map-right",
       "options": [
@@ -124,7 +123,7 @@
     { "type": "checkbox", "id": "show_apply", "label": "Application form for shops", "default": true, "info": "Shows only when you turned applications on in the app (Pro plan)." },
     { "type": "checkbox", "id": "seo", "label": "Tell search engines about each shop", "default": true },
 
-    { "type": "header", "content": "Colors" },
+    { "type": "header", "content": "Colors, type, and shape" },
     { "type": "color", "id": "ink", "label": "Text", "default": "#1F1F1F" },
     { "type": "color", "id": "bg", "label": "Background", "info": "Leave empty to let your theme's background show through." },
     { "type": "color", "id": "soft", "label": "Soft background", "default": "#F5F3EE", "info": "Used behind the chosen stockist, badges, and cards." },
@@ -133,7 +132,6 @@
     { "type": "color", "id": "button", "label": "Button", "info": "Leave empty to match the text color." },
     { "type": "color", "id": "button_text", "label": "Button text", "default": "#FFFFFF" },
 
-    { "type": "header", "content": "Type" },
     { "type": "checkbox", "id": "heading_font_on", "label": "Choose a headline font", "default": false, "info": "When off, the headline uses your theme's heading font." },
     { "type": "font_picker", "id": "heading_font", "label": "Headline font", "default": "assistant_n4" },
     { "type": "checkbox", "id": "body_font_on", "label": "Choose a text font", "default": false, "info": "When off, the text uses your theme's body font." },
@@ -145,11 +143,10 @@
       "options": [ { "value": "caps", "label": "Spaced capitals" }, { "value": "plain", "label": "Plain" } ]
     },
 
-    { "type": "header", "content": "Shape" },
     { "type": "range", "id": "radius", "label": "Button and search box corners", "min": 0, "max": 28, "step": 2, "unit": "px", "default": 28, "info": "0 is square. 28 is fully rounded." },
     { "type": "range", "id": "map_radius", "label": "Map and card corners", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 18 },
 
-    { "type": "header", "content": "Map" },
+    { "type": "header", "content": "Map and pins" },
     {
       "type": "select", "id": "map_style", "label": "Map style", "default": "light",
       "options": [
@@ -165,7 +162,6 @@
     { "type": "color", "id": "map_road", "label": "My colors: roads", "default": "#FFFFFF" },
     { "type": "color", "id": "map_label", "label": "My colors: place names", "default": "#6B6B6B" },
 
-    { "type": "header", "content": "Pins" },
     {
       "type": "select", "id": "pin_style", "label": "Pin shape", "default": "dot",
       "options": [ { "value": "dot", "label": "Dot" }, { "value": "marker", "label": "Map marker" }, { "value": "image", "label": "My image" } ]
