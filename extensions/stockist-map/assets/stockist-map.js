@@ -13,9 +13,11 @@
   };
   var on = function (k) { return cfg[k] !== false; };
   var ONE = String(opt('noun-one', 'stockist')), MANY = String(opt('noun-many', 'stockists'));
+  var SERIF = '"Stk Serif",Georgia,"Times New Roman",serif', SANS = '"Stk Sans",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif';
   var data = {}, ALL = [];
   var MILES = /^en-(US|GB|LR|MM)$/i.test(navigator.language || 'en-US');
-  var STYLES = { light: 'positron', color: 'liberty', bright: 'bright' };
+  var STYLES = { light: 'positron', color: 'liberty', bright: 'bright', dark: 'dark', fiord: 'fiord' };
+  var SHAPES = { marker: 1, ring: 1, diamond: 1, square: 1, heart: 1, star: 1 };
   var HOME = '';
 
   var WANTMAP = !/\bstk--list-only\b/.test(root.className);
@@ -428,16 +430,65 @@
       }
     });
   }
-  // A map marker drawn in the store's colors, so no image file is needed.
-  function marker(fill, ring) {
-    var w = 48, hgt = 64, cv = document.createElement('canvas');
+  // Markers drawn in the store's colors, so no image file is needed.
+  function marker(shape, fill, ring) {
+    var pinShape = shape === 'marker', w = 48, hgt = pinShape ? 64 : 48, cv = document.createElement('canvas');
     cv.width = w; cv.height = hgt;
-    var x = cv.getContext('2d');
-    x.beginPath(); x.moveTo(24, 61);
-    x.bezierCurveTo(17, 48, 4, 40, 4, 24); x.arc(24, 24, 20, Math.PI, 0, false); x.bezierCurveTo(44, 40, 31, 48, 24, 61);
-    x.closePath(); x.fillStyle = fill; x.fill(); x.lineWidth = 3; x.strokeStyle = ring; x.stroke();
-    x.beginPath(); x.arc(24, 24, 7, 0, Math.PI * 2); x.fillStyle = ring; x.fill();
+    var x = cv.getContext('2d'), i;
+    x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = ring; x.fillStyle = fill;
+    x.beginPath();
+    if (pinShape) {
+      x.moveTo(24, 61); x.bezierCurveTo(17, 48, 4, 40, 4, 24); x.arc(24, 24, 20, Math.PI, 0, false); x.bezierCurveTo(44, 40, 31, 48, 24, 61);
+    } else if (shape === 'ring') {
+      x.arc(24, 24, 15, 0, Math.PI * 2);
+    } else if (shape === 'diamond') {
+      x.moveTo(24, 5); x.lineTo(43, 24); x.lineTo(24, 43); x.lineTo(5, 24);
+    } else if (shape === 'square') {
+      x.moveTo(13, 8); x.lineTo(35, 8); x.quadraticCurveTo(40, 8, 40, 13); x.lineTo(40, 35); x.quadraticCurveTo(40, 40, 35, 40);
+      x.lineTo(13, 40); x.quadraticCurveTo(8, 40, 8, 35); x.lineTo(8, 13); x.quadraticCurveTo(8, 8, 13, 8);
+    } else if (shape === 'heart') {
+      x.moveTo(24, 42); x.bezierCurveTo(8, 31, 4, 22, 4, 16); x.bezierCurveTo(4, 4, 20, 3, 24, 14);
+      x.bezierCurveTo(28, 3, 44, 4, 44, 16); x.bezierCurveTo(44, 22, 40, 31, 24, 42);
+    } else { // star
+      for (i = 0; i < 10; i++) {
+        var r = i % 2 ? 9 : 20, a = -Math.PI / 2 + i * Math.PI / 5;
+        x[i ? 'lineTo' : 'moveTo'](24 + r * Math.cos(a), 25 + r * Math.sin(a));
+      }
+    }
+    x.closePath();
+    if (shape === 'ring') { x.lineWidth = 11; x.strokeStyle = ring; x.stroke(); x.lineWidth = 6; x.strokeStyle = fill; x.stroke(); }
+    else { x.fill(); x.stroke(); }
+    if (pinShape) { x.beginPath(); x.arc(24, 24, 7, 0, Math.PI * 2); x.fillStyle = ring; x.fill(); }
     return x.getImageData(0, 0, w, hgt);
+  }
+  // Detail: "simple" keeps place names only, "bare" hides every label.
+  function detail(level) {
+    if (level !== 'simple' && level !== 'bare') return;
+    (map.getStyle().layers || []).forEach(function (l) {
+      if (l.type !== 'symbol' || /^stk-/.test(l.id)) return;
+      var key = (l.id + ' ' + (l['source-layer'] || '')).toLowerCase();
+      var keep = level === 'simple' && /place|country|state|city|town|continent|capital/.test(key) && !/poi/.test(key);
+      if (!keep) try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch (e) {}
+    });
+  }
+  // The look saved in the app's Design tab. It wins over the theme editor's choices unless the block says otherwise.
+  function applyDesign(d) {
+    if (!d || typeof d !== 'object' || cfg.use_app_look === false) return;
+    var k, c = root.classList, v = function (n, val) { root.style.setProperty(n, val); };
+    for (k in d) cfg[k] = d[k];
+    if (d.layout) { ['map-right', 'map-left', 'map-top', 'list-only'].forEach(function (x) { c.remove('stk--' + x); }); c.add('stk--' + d.layout); WANTMAP = d.layout !== 'list-only'; }
+    if (d.phone_map) { ['above', 'below', 'hide'].forEach(function (x) { c.remove('stk--phone-' + x); }); c.add('stk--phone-' + d.phone_map); }
+    if (d.align) c.toggle('stk--center', d.align === 'center');
+    if (d.label_style) c.toggle('stk--plain', d.label_style === 'plain');
+    if (d.card_style) { c.remove('stk--cards'); c.remove('stk--boxes'); if (d.card_style !== 'lines') c.add('stk--' + d.card_style); }
+    if (d.type_style === 'signature') { c.add('stk--signature'); v('--stk-head-font', SERIF); v('--stk-head-weight', '400'); v('--stk-body-font', SANS); }
+    else if (d.type_style === 'theme') { c.remove('stk--signature'); v('--stk-head-font', 'inherit'); v('--stk-body-font', 'inherit'); }
+    var vars = { ink: '--stk-ink', bg: '--stk-bg', soft: '--stk-soft', accent: '--stk-accent', field: '--stk-field', button: '--stk-btn', button_text: '--stk-btn-ink' };
+    for (k in vars) if (d[k]) v(vars[k], d[k]);
+    if (d.radius != null) v('--stk-radius', d.radius + 'px');
+    if (d.map_radius != null) v('--stk-map-radius', d.map_radius + 'px');
+    if (d.map_height != null) v('--stk-map-h', d.map_height + 'px');
+    if (d.heading_size != null) v('--stk-head-size', d.heading_size + 'px');
   }
 
   function startMap() {
@@ -495,10 +546,11 @@
       fit(render(), true);
     }
     map.on('load', function () {
+      detail(String(opt('map-detail', 'full')));
       if (want === 'custom') recolor({ land: opt('map-land', '#f5f3ee'), water: opt('map-water', '#dce3e6'), road: opt('map-road', '#fff'), label: opt('map-label', '#6b6b6b') });
       var img = String(opt('pin-image', ''));
-      if (kind === 'marker') {
-        try { map.addImage('stk-pin', marker(pin, ring), { pixelRatio: 2 }); map.addImage('stk-pin-on', marker(accent, ring), { pixelRatio: 2 }); layers(true); }
+      if (SHAPES[kind]) {
+        try { map.addImage('stk-pin', marker(kind, pin, ring), { pixelRatio: 2 }); map.addImage('stk-pin-on', marker(kind, accent, ring), { pixelRatio: 2 }); layers(true); }
         catch (e) { layers(false); }
       } else if (kind === 'image' && img) {
         Promise.resolve(map.loadImage(img)).then(function (r) { map.addImage('stk-pin', r.data || r, { pixelRatio: 3 }); layers(true); })
@@ -509,6 +561,7 @@
 
   function start(d) {
     data = d || {};
+    applyDesign(data.design);
     ALL = (data.stockists || []).map(function (s, i) { s._i = i; return s; });
     // The list arrives with the country that has the most stockists first.
     HOME = ALL.length && ALL[0].country ? ALL[0].country : '';

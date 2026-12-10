@@ -1,6 +1,6 @@
 /* Stockist map: storefront block. Colors, type, shape, and layout come from the block settings; anything not set follows the theme. */
 .stk{--stk-ink:#1f1f1f;--stk-soft:#f5f3ee;--stk-accent:#8a6f4d;--stk-bg:transparent;--stk-field:#fff;--stk-btn:var(--stk-ink);--stk-btn-ink:#fff;
-  --stk-radius:28px;--stk-map-radius:18px;--stk-map-h:680px;--stk-max:1180px;--stk-head-size:46px;--stk-size:16px;--stk-head-font:inherit;--stk-head-weight:400;--stk-body-font:inherit;
+  --stk-radius:28px;--stk-map-radius:18px;--stk-map-h:680px;--stk-max:1180px;--stk-head-size:54px;--stk-size:16px;--stk-head-font:inherit;--stk-head-weight:400;--stk-body-font:inherit;
   --stk-line:color-mix(in srgb,var(--stk-ink) 14%,transparent);--stk-muted:color-mix(in srgb,var(--stk-ink) 72%,transparent);
   --stk-pill:color-mix(in srgb,var(--stk-ink) 9%,var(--stk-soft));
   max-width:var(--stk-max);margin:0 auto;padding:44px 20px 88px;color:var(--stk-ink);background:var(--stk-bg);font-family:var(--stk-body-font);line-height:1.6;font-size:var(--stk-size);text-align:left;box-sizing:border-box}
@@ -38,7 +38,7 @@
 .stk-card{padding:16px 0;border-bottom:1px solid var(--stk-line);display:grid;gap:3px;scroll-margin:16px}
 .stk-card.is-picked{background:var(--stk-soft);border-bottom-color:transparent;border-radius:min(12px,var(--stk-map-radius));padding:16px 14px;margin:0 -14px}
 .stk-card__head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.stk-name{font:inherit;font-size:1.19em;line-height:1.3;color:var(--stk-ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.stk-name{font:inherit;font-family:var(--stk-head-font);font-size:1.19em;line-height:1.3;color:var(--stk-ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
 span.stk-name{cursor:default}
 button.stk-name:hover{text-decoration:underline;text-underline-offset:4px}
 .stk-pills{display:flex;gap:6px;flex:none}
@@ -108,3 +108,12 @@ button.stk-name:hover{text-decoration:underline;text-underline-offset:4px}
   .stk--phone-below .stk-map{order:1}
   .stk--phone-hide .stk-map{display:none}
 }
+
+/* Signature look: the block's own serif and sans, so it reads the same on any theme. */
+.stk--signature,.stk--signature input,.stk--signature button,.stk--signature select,.stk--signature textarea{letter-spacing:normal}
+.stk--signature .stk-title{letter-spacing:-.01em;line-height:1.06}
+.stk--signature .stk-name{font-size:1.5em;line-height:1.2}
+.stk--signature .stk-eyebrow,.stk--signature h3{letter-spacing:.16em;font-weight:500;font-size:12px}
+.stk--signature .stk-btn{letter-spacing:.1em;font-weight:500;font-size:13px}
+.stk--signature .stk-pill{letter-spacing:.04em;font-weight:500}
+.stk--signature.stk--plain .stk-eyebrow,.stk--signature.stk--plain h3,.stk--signature.stk--plain .stk-btn{letter-spacing:normal;font-size:.94em}
