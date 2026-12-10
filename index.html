@@ -692,12 +692,9 @@ function previewDoc() {
   var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   var cfg = { eyebrow: 'Stockists', heading: 'Find us', heading_em: 'near you', intro: 'Visit a shop close to home, or order from a stockist that ships.' };
   var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '') + 'map/';
-  var face = function (fam, file, style, weight) { return '@font-face{font-family:"' + fam + '";font-style:' + style + ';font-weight:' + weight + ';font-display:swap;src:url(' + base + 'stk-' + file + '.woff2) format("woff2")}'; };
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">' +
     '<style>html,body{margin:0}body{font:16px/1.6 Helvetica,Arial,sans-serif;background:#fff;color:#1f1f1f}' +
-    face('Stk Serif', 'instrument-serif-latin-400-normal', 'normal', 400) + face('Stk Serif', 'instrument-serif-latin-400-italic', 'italic', 400) +
-    face('Stk Sans', 'instrument-sans-latin-400-normal', 'normal', 400) + face('Stk Sans', 'instrument-sans-latin-500-normal', 'normal', 500) +
-    '</style><link rel="stylesheet" href="' + base + 'stockist-map.css"></head><body>' +
+    '</style><link rel="stylesheet" href="' + base + 'stockist-fonts.css"><link rel="stylesheet" href="' + base + 'stockist-map.css"></head><body>' +
     '<script type="application/json" id="stk-p-config">' + JSON.stringify(cfg).replace(/</g, '\\u003c') + '<\/script>' +
     '<div class="stk stk--map-right stk--phone-above" id="stk-p" data-config="stk-p-config" data-src="" data-payload="' + b64 + '" data-map-js="' + base + 'maplibre-gl.js" data-map-css="' + base + 'maplibre-gl.css"><p class="stk-line">Loading…</p></div>' +
     '<script src="' + base + 'stockist-map.js"><\/script></body></html>';
