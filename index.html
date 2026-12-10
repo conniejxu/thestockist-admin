@@ -60,6 +60,37 @@
   .check input,input[type=checkbox]{accent-color:var(--accent)}
   .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .tablewrap{overflow-x:auto;margin-top:10px}
+  main.wide{max-width:1320px}
+  .design{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+  .design .panel{display:grid;gap:0;padding:6px 20px 16px;max-height:calc(100vh - 110px);overflow:auto;position:sticky;top:64px}
+  .design details{border-bottom:1px solid var(--line);padding:12px 0}
+  .design details:last-of-type{border-bottom:0}
+  .design summary{font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .design summary::-webkit-details-marker{display:none}
+  .design summary::after{content:"+";color:var(--muted);font-weight:400;font-size:18px;line-height:1}
+  .design details[open] summary::after{content:"\2212"}
+  .design .row{display:grid;grid-template-columns:1fr;gap:6px;margin-top:12px}
+  .design .row>span{font-size:12.5px;color:var(--muted)}
+  .design .seg{margin:0;gap:6px}
+  .design .seg button{padding:6px 12px;font-size:13px}
+  .design .colors{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px}
+  .design .color{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);min-width:0}
+  .design .color input{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;flex:none;overflow:hidden;cursor:pointer}
+  .design .color input::-webkit-color-swatch-wrapper{padding:0}
+  .design .color input::-webkit-color-swatch{border:0;border-radius:50%}
+  .design .color.unset input{opacity:.35}
+  .design input[type=range]{width:100%;accent-color:var(--accent)}
+  .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .looks button{display:grid;gap:6px;justify-items:center;padding:8px 4px;border-radius:12px;font-size:12px;font-weight:500}
+  .looks .sw{display:flex;width:100%;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .looks .sw i{flex:1}
+  .stage{padding:0;overflow:hidden}
+  .stage .bar{padding:12px 16px;border-bottom:1px solid var(--line);margin:0}
+  .stage .frame{background:#ece7ea;padding:16px;display:flex;justify-content:center}
+  .stage iframe{width:100%;height:calc(100vh - 210px);min-height:560px;border:0;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(34,26,33,.14)}
+  .stage.phone iframe{width:390px;max-width:100%}
+  .savebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:14px}
+  @media(max-width:900px){.design{grid-template-columns:1fr}.design .panel{position:static;max-height:none}.stage iframe{height:620px}}
   table{width:100%;border-collapse:collapse}
   th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
   th{color:var(--muted);font-weight:600}
@@ -170,12 +201,14 @@ function setupCard() {
   if (seen('stk-setup-done')) return null;
   var editor = 'https://' + s.shop + '/admin/themes/current/editor?template=page&addAppBlockId=' + s.client_id + '/stockist-map&target=newAppsSection';
   return h('section', { class: 'card lead' },
-    h('h2', null, 'Three steps to your map'),
+    h('h2', null, 'Four steps to your map'),
     h('ol', { class: 'steps' },
       h('li', null, h('strong', null, 'Add your stockists. '), n ? n + (n === 1 ? ' is' : ' are') + ' on your map so far.' : 'Add them one at a time below, or bring in a whole list under ',
         n ? null : h('button', { type: 'button', class: 'plain', onclick: function () { go('add'); } }, 'Add many'), n ? null : '.'),
+      h('li', null, h('strong', null, 'Choose your look. '), 'See your map and pick its layout, colors, map style, and markers under ',
+        h('button', { type: 'button', class: 'plain', onclick: function () { go('design'); } }, 'Design'), '.'),
       h('li', null, h('strong', null, 'Put the map on a page. '), 'Create a page such as “Stockists” under Online Store, then Pages. Then ',
-        h('a', { href: editor, target: '_top' }, 'open the theme editor'), ', choose that page at the top, add the “Stockist map” block, and save. Colors, fonts, and wording are all set there.'),
+        h('a', { href: editor, target: '_top' }, 'open the theme editor'), ', choose that page at the top, add the “Stockist map” block, and save. It arrives with the look you saved.'),
       h('li', null, h('strong', null, 'Link to it. '), 'Add the page to your menu or footer under Online Store, then Navigation.')),
     h('p', { style: 'margin:12px 0 0' }, h('button', { type: 'button', class: 'plain', onclick: function () { mark('stk-setup-done'); draw(); } }, 'Done, hide these steps')));
 }
@@ -620,15 +653,146 @@ function requestsCard() {
     }));
 }
 
-var TABS = [['list', 'Stockists'], ['add', 'Add many'], ['grow', 'Grow'], ['reports', 'Reports'], ['plan', 'Plan']];
+
+// ---------- design: a live map with the look the storefront will use ----------
+var LOOK = { layout: 'map-right', phone_map: 'above', align: 'left', card_style: 'lines', label_style: 'caps', type_style: 'signature',
+  ink: '#1f1f1f', soft: '#f5f3ee', accent: '#8a6f4d', field: '#ffffff', button_text: '#ffffff', radius: 28, map_radius: 18, map_height: 680, heading_size: 54,
+  map_style: 'light', map_detail: 'full', map_land: '#f5f3ee', map_water: '#dce3e6', map_road: '#ffffff', map_label: '#6b6b6b',
+  pin_style: 'dot', pin_size: 7, pin_ring: '#ffffff', cluster_text: '#ffffff' };
+// Starting points. Each one is a full look, so picking one never leaves a stray color behind.
+var LOOKS = [
+  ['Signature', {}],
+  ['Gallery', { map_style: 'custom', map_land: '#f4f1ea', map_water: '#d9dfe0', map_road: '#ffffff', map_label: '#8b857c', map_detail: 'simple', pin_style: 'ring', pin: '#1f1f1f', accent: '#b0563c', card_style: 'boxes', radius: 0, map_radius: 0, label_style: 'caps' }],
+  ['Midnight', { ink: '#f3eee6', bg: '#14121a', soft: '#211e2a', field: '#1c1924', accent: '#e8c9a0', button: '#e8c9a0', button_text: '#14121a', map_style: 'dark', pin_style: 'marker', pin: '#e8c9a0', pin_ring: '#14121a', cluster: '#e8c9a0', cluster_text: '#14121a', card_style: 'cards' }],
+  ['Blush', { ink: '#3a2a2c', bg: '#fdf6f4', soft: '#f6e4e0', accent: '#b9837b', button: '#3a2a2c', map_style: 'custom', map_land: '#fbf1ee', map_water: '#ecd9d5', map_road: '#ffffff', map_label: '#a88a85', pin_style: 'heart', pin: '#b9837b', pin_size: 8, align: 'center', layout: 'map-top', map_height: 480 }],
+  ['Harbor', { ink: '#16263a', soft: '#e9eef3', accent: '#c58a3c', map_style: 'fiord', pin_style: 'dot', pin: '#f2d9a6', pin_ring: '#16263a', cluster: '#f2d9a6', cluster_text: '#16263a', card_style: 'cards', layout: 'map-left' }],
+  ['Sand', { ink: '#3b3127', bg: '#f7f2ea', soft: '#ece3d4', accent: '#a3602c', map_style: 'custom', map_land: '#efe7d8', map_water: '#cfdcdc', map_road: '#faf6ee', map_label: '#8a7a66', map_detail: 'simple', pin_style: 'diamond', pin: '#3b3127', radius: 8, map_radius: 8, card_style: 'boxes' }]
+];
+var SAMPLE = [
+  { name: 'Maple & Main Pet Supply', kind: 'shop', address: '1730 N Damen Ave', city: 'Chicago', region: 'Illinois', st: 'IL', zip: '60647', country: 'United States', lat: 41.9133, lon: -87.6776, website: 'https://example.com', tags: ['Boutique'] },
+  { name: 'The Wagging Tail', kind: 'shop', online: true, address: '2210 N Halsted St', city: 'Chicago', region: 'Illinois', st: 'IL', zip: '60614', country: 'United States', lat: 41.9224, lon: -87.6487, tags: ['Boutique'] },
+  { name: 'Biscuit & Co.', kind: 'shop', address: '418 S Congress Ave', city: 'Austin', region: 'Texas', st: 'TX', zip: '78704', country: 'United States', lat: 30.2555, lon: -97.7468, hours: 'Open daily, 10 to 6' },
+  { name: 'Mochi Market', kind: 'shop', address: '301 Pine St', city: 'Seattle', region: 'Washington', st: 'WA', zip: '98101', country: 'United States', lat: 47.6103, lon: -122.3389, tags: ['Gift shop'] },
+  { name: 'Juniper General', kind: 'shop', address: '77 Charles St', city: 'Boston', region: 'Massachusetts', st: 'MA', zip: '02114', country: 'United States', lat: 42.3586, lon: -71.0707 },
+  { name: 'Golden Hour Goods', kind: 'shop', address: '555 Hayes St', city: 'San Francisco', region: 'California', st: 'CA', zip: '94102', country: 'United States', lat: 37.7766, lon: -122.4253, tags: ['Gift shop'] },
+  { name: 'Tidewater Pet Studio', kind: 'online', city: 'Savannah', region: 'Georgia', st: 'GA', country: 'United States', website: 'https://example.com' }
+];
+function look() { if (!ui.look) { ui.look = {}; var k, d = state.settings.design || {}; for (k in LOOK) ui.look[k] = LOOK[k]; for (k in d) ui.look[k] = d[k]; ui.lookDirty = false; } return ui.look; }
+function previewRows() {
+  var rows = live().map(function (r) {
+    var shop = r.kind === 'shop', o = { name: r.name, kind: shop ? 'shop' : 'online', online: shop && r.online, city: r.city, region: r.region, st: r.st, country: r.country, website: r.website, instagram: r.instagram, id: r.id, tags: r.tags, hours: r.hours, note: r.note, photo: r.photo };
+    if (shop) { o.address = r.address; o.zip = r.zip; o.lat = r.lat; o.lon = r.lon; o.phone = r.phone; }
+    return o;
+  });
+  return rows.length ? rows : null;
+}
+function previewDoc() {
+  var rows = previewRows(), payload = { store: state.name || '', stockists: rows || SAMPLE, design: look() };
+  if (window.demoMapStyle) payload.map_style = window.demoMapStyle; // local previews have no map tiles
+  var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  var cfg = { eyebrow: 'Stockists', heading: 'Find us', heading_em: 'near you', intro: 'Visit a shop close to home, or order from a stockist that ships.' };
+  var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '') + 'map/';
+  var face = function (fam, file, style, weight) { return '@font-face{font-family:"' + fam + '";font-style:' + style + ';font-weight:' + weight + ';font-display:swap;src:url(' + base + 'stk-' + file + '.woff2) format("woff2")}'; };
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">' +
+    '<style>html,body{margin:0}body{font:16px/1.6 Helvetica,Arial,sans-serif;background:#fff;color:#1f1f1f}' +
+    face('Stk Serif', 'instrument-serif-latin-400-normal', 'normal', 400) + face('Stk Serif', 'instrument-serif-latin-400-italic', 'italic', 400) +
+    face('Stk Sans', 'instrument-sans-latin-400-normal', 'normal', 400) + face('Stk Sans', 'instrument-sans-latin-500-normal', 'normal', 500) +
+    '</style><link rel="stylesheet" href="' + base + 'stockist-map.css"></head><body>' +
+    '<script type="application/json" id="stk-p-config">' + JSON.stringify(cfg).replace(/</g, '\\u003c') + '<\/script>' +
+    '<div class="stk stk--map-right stk--phone-above" id="stk-p" data-config="stk-p-config" data-src="" data-payload="' + b64 + '" data-map-js="' + base + 'maplibre-gl.js" data-map-css="' + base + 'maplibre-gl.css"><p class="stk-line">Loading…</p></div>' +
+    '<script src="' + base + 'stockist-map.js"><\/script></body></html>';
+}
+var paintTimer = null;
+function paint(now) {
+  clearTimeout(paintTimer);
+  paintTimer = setTimeout(function () { var f = document.getElementById('stage-frame'); if (f) f.srcdoc = previewDoc(); }, now ? 0 : 220);
+}
+function designCard() {
+  var d = look(), sample = !previewRows();
+  function set(k, v) { if (v == null || v === '') delete d[k]; else d[k] = v; ui.lookDirty = true; paint(); }
+  function seg(label, k, opts) {
+    var row = h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(function (o) {
+      return h('button', { type: 'button', class: d[k] === o[0] ? 'on' : '', 'data-k': k, 'data-v': o[0], onclick: function (e) {
+        [].forEach.call(row.children, function (b) { b.classList.remove('on'); }); e.currentTarget.classList.add('on'); set(k, o[0]);
+        if (k === 'map_style') mine.hidden = o[0] !== 'custom';
+      } }, o[1]);
+    }));
+    return h('div', { class: 'row' }, h('span', null, label), row);
+  }
+  function color(label, k, fallback) {
+    var inp = h('input', { type: 'color', value: d[k] || fallback, 'aria-label': label, 'data-k': k });
+    var wrap = h('label', { class: 'color' + (d[k] ? '' : ' unset'), title: d[k] ? '' : 'Follows your other colors until you pick one' }, inp, label);
+    inp.addEventListener('input', function () { wrap.classList.remove('unset'); set(k, inp.value); });
+    return wrap;
+  }
+  function range(label, k, min, max, step, unit) {
+    var out = h('span', null, label + ': ' + d[k] + unit);
+    var inp = h('input', { type: 'range', min: min, max: max, step: step, value: d[k], 'aria-label': label, 'data-k': k });
+    inp.addEventListener('input', function () { out.textContent = label + ': ' + inp.value + unit; set(k, Number(inp.value)); });
+    return h('div', { class: 'row' }, out, inp);
+  }
+  var mine = h('div', { class: 'colors', hidden: d.map_style !== 'custom' },
+    color('Land', 'map_land', '#f5f3ee'), color('Water', 'map_water', '#dce3e6'), color('Roads', 'map_road', '#ffffff'), color('Labels', 'map_label', '#6b6b6b'));
+  var stage = h('section', { class: 'card stage' + (ui.phone ? ' phone' : '') },
+    h('div', { class: 'bar' }, h('h2', null, 'Live preview'),
+      h('div', { class: 'seg' },
+        h('button', { type: 'button', class: ui.phone ? '' : 'on', onclick: function () { ui.phone = false; draw(); } }, 'Desktop'),
+        h('button', { type: 'button', class: ui.phone ? 'on' : '', onclick: function () { ui.phone = true; draw(); } }, 'Phone'))),
+    sample ? h('p', { class: 'sub', style: 'margin:10px 16px 0' }, 'These are sample shops. Your own stockists appear here as soon as you add one.') : null,
+    h('div', { class: 'frame' }, h('iframe', { id: 'stage-frame', title: 'Preview of your stockist map' })));
+  var panel = h('section', { class: 'card panel' },
+    h('details', { open: true }, h('summary', null, 'Start from a look'),
+      h('div', { class: 'looks' }, LOOKS.map(function (L) {
+        var m = {}, k; for (k in LOOK) m[k] = LOOK[k]; for (k in L[1]) m[k] = L[1][k];
+        return h('button', { type: 'button', 'data-look': L[0], onclick: function () { ui.look = m; ui.lookDirty = true; draw(); } },
+          h('span', { class: 'sw' }, h('i', { style: 'background:' + (m.bg || '#ffffff') }), h('i', { style: 'background:' + (m.map_style === 'dark' ? '#2b2b33' : m.map_style === 'fiord' ? '#3d4b61' : m.map_style === 'custom' ? m.map_land : '#e9e7e2') }), h('i', { style: 'background:' + (m.pin || m.ink) }), h('i', { style: 'background:' + m.accent })), L[0]);
+      }))),
+    h('details', { open: true }, h('summary', null, 'Layout'),
+      seg('Arrangement', 'layout', [['map-right', 'Map right'], ['map-left', 'Map left'], ['map-top', 'Map on top'], ['list-only', 'List only']]),
+      seg('Headline', 'align', [['left', 'Left'], ['center', 'Centered']]),
+      seg('List style', 'card_style', [['lines', 'Lines'], ['cards', 'Soft cards'], ['boxes', 'Outlined']]),
+      seg('Map on phones', 'phone_map', [['above', 'Above the list'], ['below', 'Below'], ['hide', 'Hidden']])),
+    h('details', null, h('summary', null, 'Fonts and shape'),
+      seg('Fonts', 'type_style', [['signature', 'Signature'], ['theme', 'Match my theme']]),
+      seg('Small labels and buttons', 'label_style', [['caps', 'Spaced capitals'], ['plain', 'Plain']]),
+      range('Headline size', 'heading_size', 24, 72, 2, 'px'),
+      range('Button corners', 'radius', 0, 28, 2, 'px'),
+      range('Map corners', 'map_radius', 0, 32, 2, 'px')),
+    h('details', null, h('summary', null, 'Colors'),
+      h('div', { class: 'colors' }, color('Text', 'ink', '#1f1f1f'), color('Background', 'bg', '#ffffff'), color('Soft background', 'soft', '#f5f3ee'), color('Highlight', 'accent', '#8a6f4d'),
+        color('Search box', 'field', '#ffffff'), color('Button', 'button', d.ink || '#1f1f1f'), color('Button text', 'button_text', '#ffffff'))),
+    h('details', { open: true }, h('summary', null, 'Map'),
+      seg('Style', 'map_style', [['light', 'Light'], ['color', 'Color'], ['bright', 'Bright'], ['dark', 'Dark'], ['fiord', 'Deep blue'], ['custom', 'My colors']]),
+      mine,
+      seg('Detail', 'map_detail', [['full', 'Streets and places'], ['simple', 'Place names only'], ['bare', 'No labels']]),
+      range('Map height', 'map_height', 320, 800, 20, 'px')),
+    h('details', { open: true }, h('summary', null, 'Markers'),
+      seg('Shape', 'pin_style', [['dot', 'Dot'], ['ring', 'Ring'], ['marker', 'Map marker'], ['diamond', 'Diamond'], ['square', 'Square'], ['heart', 'Heart'], ['star', 'Star']]),
+      range('Size', 'pin_size', 5, 14, 1, ''),
+      h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'))),
+    h('div', { class: 'savebar' },
+      h('button', { type: 'button', class: 'primary', id: 'save-look', onclick: function (ev) {
+        run(ev.currentTarget, call('save_design', { design: d }), function (j) { state.settings = j.settings; ui.look = null; draw(); note('Look saved. Your storefront picks it up within five minutes.'); });
+      } }, 'Save this look'),
+      state.settings.design ? h('button', { type: 'button', class: 'plain', onclick: function (ev) {
+        run(ev.currentTarget, call('save_design', { design: null }), function (j) { state.settings = j.settings; ui.look = null; draw(); note('Saved look cleared. Your theme editor settings are used.'); });
+      } }, 'Clear saved look') : null),
+    h('p', { class: 'sub', style: 'margin:10px 0 0' }, 'Wording, your own fonts, and your own marker image are set in the theme editor, on the Stockist map block.'));
+  setTimeout(function () { paint(true); }, 0);
+  return h('div', { class: 'design' }, panel, stage);
+}
+
+var TABS = [['list', 'Stockists'], ['design', 'Design'], ['add', 'Add many'], ['grow', 'Grow'], ['reports', 'Reports'], ['plan', 'Plan']];
 function go(tab) { ui.tab = tab; draw(); window.scrollTo(0, 0); }
 function draw() {
   var app = document.getElementById('app');
   app.innerHTML = '';
+  app.className = ui.tab === 'design' ? 'wide' : '';
   var waiting = pending().length, asks = state.requests.length;
   var pages = {
     list: [pendingCard(), setupCard(), listCard()],
     add: [importCard(), moreWaysCard()],
+    design: ui.tab === 'design' ? [designCard()] : [],
     grow: [intakeCard(), applyCard()],
     reports: [reportCard()],
     plan: [planCard(), requestsCard()]
