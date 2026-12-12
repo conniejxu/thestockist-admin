@@ -133,3 +133,56 @@ button.stk-name:hover{text-decoration:underline;text-underline-offset:4px}
 .stk-seg .stk-chip.is-on{background:var(--stk-btn);color:var(--stk-btn-ink)}
 .stk-filters .stk-place{min-height:44px;height:100%}
 @media (max-width:560px){.stk-seg,.stk-placewrap{flex:1 1 100%}.stk-seg .stk-chip{padding:6px 8px;font-size:14px}.stk-filters .stk-place{width:100%}}
+/* Polish, Dec 2026: search with an icon, list that scrolls beside the map, action buttons, open now, map card */
+.stk-ico{display:inline-flex;flex:none;line-height:0}
+.stk-find{position:relative;display:flex;flex:1 1 260px;margin:0;min-width:0}
+.stk-find .stk-ico{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--stk-muted);pointer-events:none}
+.stk-search .stk-find input{flex:1 1 auto;width:100%;padding-left:46px}
+.stk-search input::-webkit-search-cancel-button{cursor:pointer}
+.stk-btn--locate{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.stk-links{gap:8px!important;margin-top:10px!important}
+.stk-links a{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 14px;border:1px solid var(--stk-line);border-radius:var(--stk-radius);text-decoration:none!important;font-size:14px;line-height:1.2;color:var(--stk-ink);background:var(--stk-field);transition:border-color .15s,background .15s}
+.stk-links a:hover{border-color:var(--stk-ink)}
+.stk-links a.is-main{background:var(--stk-btn);border-color:var(--stk-btn);color:var(--stk-btn-ink)}
+.stk-links a.is-main:hover{opacity:.88}
+/* hours: a status line that opens into the week */
+.stk-hours{margin:2px 0 0;font-size:15px;color:var(--stk-muted)}
+details.stk-hours>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+details.stk-hours>summary::-webkit-details-marker{display:none}
+details.stk-hours>summary::after{content:"";width:6px;height:6px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s;margin-left:2px}
+details.stk-hours[open]>summary::after{transform:translateY(1px) rotate(-135deg)}
+details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outline-offset:3px;border-radius:4px}
+.stk-open{display:inline-flex;align-items:center;gap:7px;color:var(--stk-ink);font-weight:500}
+.stk-open i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--stk-ink) 35%,transparent);display:inline-block}
+.stk-open.is-open i{background:#3f8a5a;box-shadow:0 0 0 3px color-mix(in srgb,#3f8a5a 18%,transparent)}
+.stk-open__next{color:var(--stk-muted)}
+.stk-week{list-style:none;margin:8px 0 2px;padding:10px 12px;display:grid;gap:3px;background:var(--stk-soft);border-radius:min(12px,var(--stk-map-radius));max-width:280px;font-size:14px}
+.stk-week li{display:flex;justify-content:space-between;gap:16px;color:var(--stk-ink)}
+.stk-week li span:first-child{color:var(--stk-muted)}
+/* the list scrolls in its own column, the same height as the map, so the map never scrolls away */
+@media (min-width:861px){
+  .stk:not(.stk--map-top):not(.stk--list-only):not(.stk--nomap) .stk-results{max-height:min(var(--stk-map-h),calc(100vh - 48px));min-height:320px;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 0 14px;margin-left:-14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--stk-ink) 22%,transparent) transparent;
+    -webkit-mask-image:linear-gradient(#000 calc(100% - 36px),transparent);mask-image:linear-gradient(#000 calc(100% - 36px),transparent);padding-bottom:36px}
+  .stk:not(.stk--map-top):not(.stk--list-only):not(.stk--nomap) .stk-map{position:relative;top:0}
+  .stk-results::-webkit-scrollbar{width:6px}
+  .stk-results::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--stk-ink) 22%,transparent);border-radius:6px}
+}
+/* the map card */
+.stk .stk-popup .maplibregl-popup-content{padding:16px 18px 14px;border-radius:min(14px,var(--stk-map-radius));background:var(--stk-field);color:var(--stk-ink);box-shadow:0 10px 30px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);font-family:var(--stk-body-font);font-size:14px;line-height:1.5}
+.stk .stk-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:var(--stk-field)}
+.stk .stk-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:var(--stk-field)}
+.stk .stk-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--stk-field)}
+.stk .stk-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--stk-field)}
+.stk .stk-popup .maplibregl-popup-close-button{font-size:18px;width:30px;height:30px;right:4px;top:4px;color:var(--stk-muted);border-radius:50%;background:transparent}
+.stk .stk-popup .maplibregl-popup-close-button:hover{background:var(--stk-soft)}
+.stk-pop{display:grid;gap:2px;padding-right:18px;min-width:200px}
+.stk-pop__name{font-family:var(--stk-head-font);font-size:19px;line-height:1.25;margin-bottom:4px!important;color:var(--stk-ink)}
+.stk-pop__line{color:var(--stk-muted)}
+.stk-pop .stk-open{margin-top:6px;font-size:13.5px;font-weight:400}
+.stk-pop .stk-links{margin-top:10px!important}
+.stk-pop .stk-links a{font-size:13px;min-height:32px;padding:4px 12px}
+.stk--signature .stk-pop__name{font-size:22px}
+@media (max-width:860px){
+  .stk-btn--locate{flex:1 1 100%}
+  .stk-links a{min-height:38px}
+}
