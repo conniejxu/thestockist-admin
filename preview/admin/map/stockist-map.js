@@ -484,7 +484,7 @@
       var txt = String(letter || opt('pin-letter', '') || (data.store || '').replace(/^the\s+/i, '').charAt(0) || '').slice(0, 2);
       var fam = (getComputedStyle(root).getPropertyValue('--stk-head-font') || '').trim();
       if (!fam || fam === 'inherit') fam = getComputedStyle(root).fontFamily || 'Georgia, serif';
-      x.font = (txt.length > 1 ? 14 : 20) + 'px ' + fam; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 1);
+      x.font = (txt.length > 1 ? 19 : 27) + 'px ' + fam; // large enough to read at map size x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 1);
     }
     x.restore();
   }
@@ -647,7 +647,7 @@
           paint: { 'text-color': clusterText } });
       }
       if (asImage) {
-        var scale = size / 7;
+        var sym0 = String(opt('pin-symbol', 'none')), scale = size / 7 * (sym0 === 'letter' || sym0 === 'initial' ? 1.18 : 1); // letters need a little more room
         map.addLayer({ id: 'stk-pins', type: 'symbol', source: 'stk', filter: ['!', ['has', 'point_count']],
           layout: { 'icon-image': PINIMG || 'stk-pin', 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale, 'icon-allow-overlap': true } });
         map.addLayer({ id: 'stk-picked', type: 'symbol', source: 'stk', filter: ['==', ['get', 'i'], -1],
