@@ -355,6 +355,11 @@
     if (mapReady) map.setFilter('stk-picked', ['==', ['get', 'i'], s._i]);
     if (mapReady && fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12.5), offset: [0, 70], duration: 700 });
     showPop(s, fly);
+    // On a phone the map sits above the list: bring it into view so the tap shows something.
+    if (fly && mapReady) {
+      var box = map.getContainer().getBoundingClientRect();
+      if (box.bottom < 60 || box.top > window.innerHeight - 120) map.getContainer().scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
     if (!fly) {
       var c = listEl.querySelector('.stk-card[data-i="' + s._i + '"]');
       if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
