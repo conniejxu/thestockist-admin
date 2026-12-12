@@ -186,5 +186,9 @@ details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outl
 .stk--signature .stk-pop__name{font-size:22px}
 @media (max-width:860px){
   .stk-btn--locate{flex:1 1 100%}
+  .stk-pop{min-width:180px}
+  .stk .stk-popup .maplibregl-popup-content{padding:12px 14px 12px}
+  .stk-pop__name{font-size:17px}
+  .stk--signature .stk-pop__name{font-size:19px}
   .stk-links a{min-height:38px}
 }

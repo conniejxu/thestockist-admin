@@ -353,7 +353,7 @@
     track('pick', { id: s.id });
     [].forEach.call(listEl.querySelectorAll('.stk-card'), function (c) { c.classList.toggle('is-picked', c.getAttribute('data-i') === String(s._i)); });
     if (mapReady) map.setFilter('stk-picked', ['==', ['get', 'i'], s._i]);
-    if (mapReady && fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12.5), offset: [0, 70], duration: 700 });
+    if (mapReady && fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12.5), offset: [0, Math.round(map.getContainer().clientHeight * .3)], duration: 700 });
     showPop(s, fly);
     // On a phone the map sits above the list: bring it into view so the tap shows something.
     if (fly && mapReady) {
