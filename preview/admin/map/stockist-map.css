@@ -195,3 +195,4 @@ details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outl
   .stk--signature .stk-pop__name{font-size:19px}
   .stk-links a{min-height:38px}
 }
+@media (max-width:560px){.stk-links{gap:6px!important}.stk-links a{padding:4px 11px;gap:6px;font-size:13.5px;min-height:36px}}
