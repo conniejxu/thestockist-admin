@@ -28,7 +28,7 @@
   var state = { q: '', kind: 'all', tag: '', place: '', here: null, near: null, radius: 0, picked: null };
   var BASE = String(root.getAttribute('data-src') || '').replace(/\/data\.json.*$/, '');
   var placeCache = {}, radiusEl = null, sawView = false, searchTimer = null;
-  var map = null, mapReady = false, listEl, countEl, statusEl, inputEl, placeEl;
+  var map = null, mapReady = false, listEl, countEl, statusEl, inputEl, placeEl, pop = null, POP = { kind: 'dot', scale: 1, size: 7 };
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -79,6 +79,96 @@
   }
   function host(u) { return String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''); }
 
+  // ----- hours: read the store's own wording ("Tue to Sun, 10 to 6", "Mon-Fri 9am-5pm; Sat 10-4") into a week -----
+  var DAYN = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], DAYL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // Each state's main time zone, so "Open now" is about the shop's clock, not the shopper's.
+  var TZ = { CT: 'New_York', DE: 'New_York', DC: 'New_York', FL: 'New_York', GA: 'New_York', IN: 'Indiana/Indianapolis', KY: 'New_York', ME: 'New_York', MD: 'New_York', MA: 'New_York', MI: 'Detroit', NH: 'New_York', NJ: 'New_York', NY: 'New_York', NC: 'New_York', OH: 'New_York', PA: 'New_York', RI: 'New_York', SC: 'New_York', VT: 'New_York', VA: 'New_York', WV: 'New_York',
+    AL: 'Chicago', AR: 'Chicago', IL: 'Chicago', IA: 'Chicago', KS: 'Chicago', LA: 'Chicago', MN: 'Chicago', MS: 'Chicago', MO: 'Chicago', NE: 'Chicago', ND: 'Chicago', OK: 'Chicago', SD: 'Chicago', TN: 'Chicago', TX: 'Chicago', WI: 'Chicago',
+    AZ: 'Phoenix', CO: 'Denver', ID: 'Boise', MT: 'Denver', NM: 'Denver', UT: 'Denver', WY: 'Denver', CA: 'Los_Angeles', NV: 'Los_Angeles', OR: 'Los_Angeles', WA: 'Los_Angeles', AK: 'Anchorage', HI: 'Pacific/Honolulu' };
+  function parseHours(text) {
+    var t = String(text || '').toLowerCase().replace(/[–—]/g, '-').replace(/\bnoon\b/g, '12pm').replace(/\bmidnight\b/g, '12am').replace(/\s+/g, ' ');
+    if (!t || /appointment|varies|call|seasonal|by chance/.test(t)) return null;
+    var D = '(sun|mon|tue|wed|thu|fri|sat)[a-z]*\\.?', T = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.|a|p)?';
+    var re = new RegExp('(daily|every ?day|7 days(?: a week)?|weekdays|weekends)|' + D + '(?:\\s*(?:-|to|through|thru)\\s*' + D + ')?|' + T + '\\s*(?:-|to|until|till)\\s*' + T + '|(closed)', 'g');
+    var week = [null, null, null, null, null, null, null], pending = [], any = false, m;
+    var range = function (a, b) { var out = [], i = a; for (var n = 0; n < 7; n++) { out.push(i); if (i === b) break; i = (i + 1) % 7; } return out; };
+    var dayIdx = function (s) { return DAYN.indexOf(s.slice(0, 3)); };
+    while ((m = re.exec(t))) {
+      if (m[1]) pending = pending.concat(/weekday/.test(m[1]) ? [1, 2, 3, 4, 5] : /weekend/.test(m[1]) ? [6, 0] : [0, 1, 2, 3, 4, 5, 6]);
+      else if (m[2]) pending = pending.concat(m[3] ? range(dayIdx(m[2]), dayIdx(m[3])) : [dayIdx(m[2])]);
+      else if (m[4]) {
+        var mins = function (hh, mm, ap) { hh = +hh; mm = +(mm || 0); if (hh > 24 || mm > 59) return NaN; ap = (ap || '').charAt(0); if (ap === 'p' && hh < 12) hh += 12; if (ap === 'a' && hh === 12) hh = 0; return hh * 60 + mm; };
+        var o = mins(m[4], m[5], m[6]), c = mins(m[7], m[8], m[9]);
+        if (isNaN(o) || isNaN(c)) return null;
+        if (!m[6] && +m[4] < 7) o += 720; // "1 to 6" means afternoon
+        if (!m[9] && c <= o) c += 720; // "10 to 6" closes at 6 PM
+        if (c <= o) c += 1440; // open past midnight
+        (pending.length ? pending : [0, 1, 2, 3, 4, 5, 6]).forEach(function (d) { week[d] = [o, c]; });
+        pending = []; any = true;
+      } else if (m[10]) { pending.forEach(function (d) { week[d] = false; }); pending = []; }
+    }
+    if (!any) return null;
+    // Days a range of days named nowhere are closed ("Tue to Sun, 10 to 6" closes Mondays).
+    return week.map(function (x) { return x || false; });
+  }
+  function clock(min) {
+    min = ((min % 1440) + 1440) % 1440;
+    var hh = Math.floor(min / 60), mm = min % 60, ap = hh < 12 ? ' AM' : ' PM';
+    hh = hh % 12 || 12;
+    return hh + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + ap;
+  }
+  function shopNow(s) {
+    var zone = s.country && s.country !== 'United States' ? null : TZ[String(s.st || '').toUpperCase()];
+    if (!zone) return null;
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: zone.indexOf('/') > 0 ? zone : 'America/' + zone, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+      var g = function (k) { var p = parts.filter(function (x) { return x.type === k; })[0]; return p ? p.value : ''; };
+      return { day: DAYL.indexOf(g('weekday')), min: (+g('hour') % 24) * 60 + +g('minute') };
+    } catch (e) { return null; }
+  }
+  // "Open now · Closes 6 PM", "Closed · Opens Tue 10 AM", or null when the hours can't be read or the shop's clock isn't known.
+  function openState(s) {
+    var wk = s._wk === undefined ? (s._wk = parseHours(s.hours)) : s._wk;
+    if (!wk) return null;
+    var now = shopNow(s);
+    if (!now || now.day < 0) return null;
+    var y = wk[(now.day + 6) % 7];
+    if (y && y[1] > 1440 && now.min < y[1] - 1440) return { open: true, text: 'Closes ' + clock(y[1]) };
+    var td = wk[now.day];
+    if (td && now.min >= td[0] && now.min < td[1]) return { open: true, text: (td[1] - now.min <= 60 ? 'Closes soon, ' : 'Closes ') + clock(td[1]) };
+    if (td && now.min < td[0]) return { open: false, text: 'Opens ' + clock(td[0]) };
+    for (var n = 1; n <= 7; n++) {
+      var d = (now.day + n) % 7;
+      if (wk[d]) return { open: false, text: 'Opens ' + (n === 1 ? 'tomorrow ' : DAYL[d] + ' ') + clock(wk[d][0]) };
+    }
+    return null;
+  }
+  function weekRows(wk, today) {
+    var start = 1, rows = [];
+    for (var i = 0; i < 7; i++) {
+      var d = (start + i) % 7, v = wk[d];
+      rows.push(h('li', d === today ? { class: 'is-today' } : null, h('span', { text: DAYL[d] }), h('span', { text: v ? clock(v[0]) + ' to ' + clock(v[1]) : 'Closed' })));
+    }
+    return rows;
+  }
+  function hoursEl(s) {
+    var st = openState(s), wk = s._wk, now = wk ? shopNow(s) : null;
+    if (!wk) return h('p', { class: 'stk-line stk-hours', text: s.hours });
+    var sum = h('summary', null,
+      st ? h('span', { class: 'stk-open' + (st.open ? ' is-open' : '') }, h('i', { 'aria-hidden': 'true' }), st.open ? 'Open now' : 'Closed') : h('span', { class: 'stk-open' }, 'Hours'),
+      st ? h('span', { class: 'stk-open__next', text: st.text }) : null);
+    return h('details', { class: 'stk-hours' }, sum, h('ul', { class: 'stk-week' }, weekRows(wk, now ? now.day : (new Date()).getDay())));
+  }
+  var ICON = {
+    dir: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.2 9.4V7.6h3.4M8.4 6.2l1.4 1.4-1.4 1.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    web: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 8h12.4M8 1.8c1.8 1.7 2.6 3.8 2.6 6.2S9.8 12.5 8 14.2C6.2 12.5 5.4 10.4 5.4 8S6.2 3.5 8 1.8Z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+    tel: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.6 2.2 3.4 2.6c-.6.9-.9 2-.6 3.2.9 3.6 3.8 6.5 7.4 7.4 1.2.3 2.3 0 3.2-.6l.4-2.2-2.6-1.2-1.2 1.2C8.4 9.8 6.2 7.6 5.6 6l1.2-1.2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    ig: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2.7" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="11.4" cy="4.6" r=".8" fill="currentColor"/></svg>',
+    pin: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 14.5s4.8-4.4 4.8-8.1A4.8 4.8 0 0 0 3.2 6.4c0 3.7 4.8 8.1 4.8 8.1Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="6.4" r="1.7" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+    find: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10.4 10.4 3.6 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
+  };
+  function icon(k) { var sp = h('span', { class: 'stk-ico' }); sp.innerHTML = ICON[k]; return sp; }
+
   // Counts for the store's reports (only when the store's plan includes them). Nothing about the shopper is sent.
   function track(t, extra) {
     if (!data.track || !BASE || !window.fetch) return;
@@ -122,15 +212,20 @@
     return out;
   }
 
+  // The ways to reach a stockist, as small buttons: directions first, then the shop's own site, Instagram, and phone.
+  function actions(s) {
+    var links = [];
+    if (on('show_directions') && hasPin(s) && s.address) links.push(h('a', { href: directions(s), target: '_blank', rel: 'noopener', class: 'is-main', onclick: tapped('directions', s) }, icon('dir'), opt('t-directions', 'Directions')));
+    if (on('show_website') && s.website) links.push(h('a', { href: s.website, target: '_blank', rel: 'noopener', onclick: tapped('website', s) }, icon('web'), s.kind === 'online' ? 'Shop ' + host(s.website) : opt('t-website', 'Website')));
+    if (on('show_instagram') && s.instagram) links.push(h('a', { href: 'https://instagram.com/' + s.instagram, target: '_blank', rel: 'noopener', onclick: tapped('instagram', s) }, icon('ig'), 'Instagram'));
+    if (on('show_phone') && s.phone) links.push(h('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, ''), onclick: tapped('phone', s) }, icon('tel'), s.phone));
+    return links;
+  }
   function card(s) {
     var badges = [];
     if (on('show_badges') && s.kind === 'shop') badges.push(h('span', { class: 'stk-pill', text: opt('t-badge-shop', 'In store') }));
     if (on('show_badges') && (s.kind === 'online' || s.online)) badges.push(h('span', { class: 'stk-pill stk-pill--soft', text: opt('t-badge-online', 'Online') }));
-    var links = [];
-    if (on('show_directions') && hasPin(s) && s.address) links.push(h('a', { href: directions(s), target: '_blank', rel: 'noopener', onclick: tapped('directions', s) }, opt('t-directions', 'Directions')));
-    if (on('show_website') && s.website) links.push(h('a', { href: s.website, target: '_blank', rel: 'noopener', onclick: tapped('website', s) }, s.kind === 'online' ? 'Shop ' + host(s.website) : opt('t-website', 'Website')));
-    if (on('show_instagram') && s.instagram) links.push(h('a', { href: 'https://instagram.com/' + s.instagram, target: '_blank', rel: 'noopener', onclick: tapped('instagram', s) }, 'Instagram'));
-    if (on('show_phone') && s.phone) links.push(h('a', { href: 'tel:' + String(s.phone).replace(/[^0-9+]/g, ''), onclick: tapped('phone', s) }, s.phone));
+    var links = actions(s);
     var photo = on('show_photo') && s.photo ? h('img', { class: 'stk-photo', src: s.photo, alt: '', loading: 'lazy', width: '72', height: '72' }) : null;
     if (photo) photo.onerror = function () { photo.remove(); };
     return h('li', { class: 'stk-card' + (photo ? ' has-photo' : '') + (state.picked === s._i ? ' is-picked' : ''), 'data-i': String(s._i) },
@@ -140,10 +235,10 @@
           ? h('button', { type: 'button', class: 'stk-name', onclick: function () { pick(s, true); } }, s.name)
           : h('span', { class: 'stk-name', text: s.name }),
         h('span', { class: 'stk-pills' }, badges)),
+      s._d != null && isFinite(s._d) ? h('p', { class: 'stk-dist', text: distText(s._d) }) : null,
       s.kind === 'shop' && s.address ? h('p', { class: 'stk-line', text: s.address.replace(/\s*\n\s*/g, ', ') }) : null,
       h('p', { class: 'stk-line', text: [place(s), s.country && s.country !== HOME ? s.country : ''].filter(Boolean).join(', ') }),
-      s._d != null && isFinite(s._d) ? h('p', { class: 'stk-dist', text: distText(s._d) }) : null,
-      on('show_hours') && s.hours ? h('p', { class: 'stk-line stk-hours', text: s.hours }) : null,
+      on('show_hours') && s.hours ? hoursEl(s) : null,
       on('show_note') && s.note ? h('p', { class: 'stk-line stk-note', text: nb(s.note) }) : null,
       on('show_tags') && s.tags && s.tags.length ? h('p', { class: 'stk-tags' }, s.tags.map(function (t) { return h('span', { class: 'stk-tag', text: t }); })) : null,
       links.length ? h('p', { class: 'stk-links' }, links) : null);
@@ -224,12 +319,49 @@
     map.fitBounds(b, { padding: 56, maxZoom: 13, duration: home ? 0 : 600 });
   }
 
+  // A small card on the map for the picked stockist: name, address, open now, and the main ways to reach it.
+  function closePop() { if (pop) { var p = pop; pop = null; p.remove(); } }
+  function showPop(s, flying) {
+    closePop();
+    if (!mapReady || !window.maplibregl.Popup || !hasPin(s)) return;
+    // A short map (phones) gets a compact card: name, open now, and directions, so it fits above the pin.
+    var small = map.getContainer().clientHeight < 400;
+    var st = on('show_hours') && s.hours ? openState(s) : null, acts = actions(s).slice(0, small ? 1 : 2);
+    var el = h('div', { class: 'stk-pop' + (small ? ' stk-pop--small' : '') },
+      h('p', { class: 'stk-pop__name', text: s.name }),
+      s.address && !small ? h('p', { class: 'stk-pop__line', text: s.address.replace(/\s*\n\s*/g, ', ') }) : null,
+      small ? null : h('p', { class: 'stk-pop__line', text: place(s) }),
+      st ? h('p', { class: 'stk-open' + (st.open ? ' is-open' : '') }, h('i', { 'aria-hidden': 'true' }), (st.open ? 'Open now' : 'Closed') + ' · ' + st.text) : null,
+      acts.length ? h('p', { class: 'stk-links' }, acts) : null);
+    var off = POP.size + 8;
+    if (POP.kind !== 'dot') {
+      var im = map.getImage && (map.getImage('stk-pin-on') || map.getImage('stk-pin'));
+      var tall = (im && im.data ? im.data.height / (im.pixelRatio || 2) : 30) * POP.scale * 1.3, half = tall / 2;
+      // A marker stands on its point, so the card sits above its head, or beside or below it when there's no room above.
+      off = POP.kind === 'marker'
+        ? { bottom: [0, -tall - 4], top: [0, 6], left: [half, -half], right: [-half, -half], 'top-left': [half * .7, 2], 'top-right': [-half * .7, 2], 'bottom-left': [half * .7, -tall], 'bottom-right': [-half * .7, -tall], center: [0, 0] }
+        : half + 6;
+    }
+    // Leave room above the pin for the card.
+    if (!flying) {
+      var pt = map.project([s.lon, s.lat]), box = map.getContainer();
+      if (pt.y < 230 && box.clientHeight > 360) map.easeTo({ center: map.unproject([box.clientWidth / 2, box.clientHeight / 2 - (300 - pt.y)]), duration: 450 });
+    }
+    pop = new window.maplibregl.Popup({ offset: off, closeButton: true, closeOnClick: true, maxWidth: '290px', className: 'stk-popup', focusAfterOpen: false })
+      .setLngLat([s.lon, s.lat]).setDOMContent(el).addTo(map);
+  }
   function pick(s, fly) {
     state.picked = s._i;
     track('pick', { id: s.id });
     [].forEach.call(listEl.querySelectorAll('.stk-card'), function (c) { c.classList.toggle('is-picked', c.getAttribute('data-i') === String(s._i)); });
     if (mapReady) map.setFilter('stk-picked', ['==', ['get', 'i'], s._i]);
-    if (mapReady && fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12), duration: 700 });
+    if (mapReady && fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12.5), offset: [0, Math.round(map.getContainer().clientHeight * .3)], duration: 700 });
+    showPop(s, fly);
+    // On a phone the map sits above the list: bring it into view so the tap shows something.
+    if (fly && mapReady) {
+      var box = map.getContainer().getBoundingClientRect();
+      if (box.bottom < 60 || box.top > window.innerHeight - 120) map.getContainer().scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
     if (!fly) {
       var c = listEl.querySelector('.stk-card[data-i="' + s._i + '"]');
       if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -237,6 +369,7 @@
   }
 
   function update() {
+    closePop();
     var rows = render();
     fit(rows, !state.q && !origin() && state.kind === 'all' && !state.tag && !state.place);
     var q = state.q;
@@ -360,7 +493,7 @@
   }
 
   function build() {
-    inputEl = h('input', { type: 'search', placeholder: opt('t-search', 'City, state, or shop name'), 'aria-label': 'Search ' + MANY, autocomplete: 'off', enterkeyhint: 'search' });
+    inputEl = h('input', { type: 'search', placeholder: (function (t) { return t === 'City, state, or shop name' && window.innerWidth < 480 ? 'City or shop name' : t; })(opt('t-search', 'City, state, or shop name')), 'aria-label': 'Search ' + MANY, autocomplete: 'off', enterkeyhint: 'search' });
     var t = null;
     inputEl.addEventListener('input', function () {
       clearTimeout(t);
@@ -409,8 +542,8 @@
     var mapEl = h('div', { class: 'stk-map', role: 'region', 'aria-label': 'Map of ' + MANY });
     root._stkMapEl = mapEl;
     var searchForm = h('form', { class: 'stk-search', role: 'search', onsubmit: function (ev) { ev.preventDefault(); inputEl.blur(); } },
-      on('show_search') ? inputEl : null,
-      on('show_locate') && ALL.some(hasPin) ? h('button', { type: 'button', class: 'stk-btn', onclick: function (ev) { nearMe(ev.currentTarget); } }, opt('t-locate', 'Use my location')) : null);
+      on('show_search') ? h('label', { class: 'stk-find' }, icon('find'), inputEl) : null,
+      on('show_locate') && ALL.some(hasPin) ? h('button', { type: 'button', class: 'stk-btn stk-btn--locate', title: opt('t-locate', 'Use my location'), 'aria-label': opt('t-locate', 'Use my location'), onclick: function (ev) { nearMe(ev.currentTarget); } }, icon('pin'), h('span', { text: opt('t-locate', 'Use my location') })) : null);
     add(root, [
       hero,
       h('div', { class: 'stk-tools' },
@@ -648,15 +781,17 @@
       }
       if (asImage) {
         var sym0 = String(opt('pin-symbol', 'none')), scale = size / 7 * (sym0 === 'letter' || sym0 === 'initial' ? 1.18 : 1); // letters need a little more room
+        POP = { kind: kind === 'marker' ? 'marker' : 'icon', scale: scale, size: size };
         map.addLayer({ id: 'stk-pins', type: 'symbol', source: 'stk', filter: ['!', ['has', 'point_count']],
           layout: { 'icon-image': PINIMG || 'stk-pin', 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale, 'icon-allow-overlap': true } });
         map.addLayer({ id: 'stk-picked', type: 'symbol', source: 'stk', filter: ['==', ['get', 'i'], -1],
           layout: { 'icon-image': PINON || (map.hasImage('stk-pin-on') ? 'stk-pin-on' : 'stk-pin'), 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale * 1.3, 'icon-allow-overlap': true } });
       } else {
+        POP = { kind: 'dot', scale: 1, size: size };
         map.addLayer({ id: 'stk-pins', type: 'circle', source: 'stk', filter: ['!', ['has', 'point_count']],
           paint: { 'circle-color': pin, 'circle-radius': size, 'circle-stroke-color': ring, 'circle-stroke-width': 2.5 } });
         map.addLayer({ id: 'stk-picked', type: 'circle', source: 'stk', filter: ['==', ['get', 'i'], -1],
-          paint: { 'circle-color': accent, 'circle-radius': size + 3, 'circle-stroke-color': ring, 'circle-stroke-width': 3 } });
+          paint: { 'circle-color': opt('pin-on', accent), 'circle-radius': size + 3, 'circle-stroke-color': ring, 'circle-stroke-width': 3 } });
       }
       map.on('click', 'stk-pins', function (e) {
         var s = ALL[e.features[0].properties.i];
@@ -682,17 +817,17 @@
       try { tune(); } catch (e) {}
       var img = String(opt('pin-image', ''));
       if (SHAPES[kind]) {
-        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring);
+        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring), onC = opt('pin-on', accent), onSym = opt('pin-on-symbol', symC);
           // Letters are drawn with the heading font, so draw again once that font has loaded (a canvas skips text in a font still loading).
           var put = function (id, cv) { if (map.hasImage(id)) map.updateImage(id, cv); else map.addImage(id, cv, { pixelRatio: 2 }); };
           var paintPins = function () {
             if (sym === 'initial') {
               var seen = {};
               ALL.filter(hasPin).forEach(function (s) { var L = initial(s.name); if (seen[L]) return; seen[L] = 1;
-                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, accent, ring, sym, symC, L)); });
+                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, onC, ring, sym, onSym, L)); });
               PINIMG = ['concat', 'stk-pin-', ['get', 'L']]; PINON = ['concat', 'stk-pin-on-', ['get', 'L']];
               put('stk-pin', marker(kind, pin, ring, 'dot', symC));
-            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, accent, ring, sym, symC)); }
+            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, onC, ring, sym, onSym)); }
           };
           paintPins();
           if ((sym === 'initial' || sym === 'letter') && document.fonts && document.fonts.load) {
