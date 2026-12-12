@@ -415,7 +415,7 @@
       hero,
       h('div', { class: 'stk-tools' },
         searchForm.childNodes.length ? searchForm : null,
-        chips.length || placeEl ? h('div', { class: 'stk-chips', role: 'group', 'aria-label': 'Filter ' + MANY }, chips, placeEl ? h('label', { class: 'stk-placewrap' }, placeEl) : null) : null,
+        chips.length || placeEl ? h('div', { class: 'stk-filters' }, chips.length ? h('div', { class: 'stk-seg', role: 'group', 'aria-label': 'Filter ' + MANY }, chips) : null, placeEl ? h('label', { class: 'stk-placewrap' }, placeEl) : null) : null,
         tagChips.length ? h('div', { class: 'stk-chips stk-chips--tags', role: 'group', 'aria-label': 'Filters' }, tagChips) : null,
         radiusEl,
         statusEl),
