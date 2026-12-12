@@ -128,7 +128,8 @@
   td.acts{white-space:nowrap;text-align:right}
   td.acts button{margin-left:10px}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-  .bar input[type=search]{max-width:300px}
+  .bar input[type=search]{max-width:300px;width:auto;flex:1 1 200px}
+  .bar .bar{flex:1 1 auto;justify-content:flex-end}
   .pend{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
   .pend .acts{display:flex;flex-wrap:wrap;gap:8px}
   .form{border:1px solid var(--line);border-radius:14px;padding:6px 18px 18px;margin:14px 0;background:#fbf9fa}
