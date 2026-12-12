@@ -321,7 +321,7 @@
 
   // A small card on the map for the picked stockist: name, address, open now, and the main ways to reach it.
   function closePop() { if (pop) { var p = pop; pop = null; p.remove(); } }
-  function showPop(s) {
+  function showPop(s, flying) {
     closePop();
     if (!mapReady || !window.maplibregl.Popup || !hasPin(s)) return;
     var st = on('show_hours') && s.hours ? openState(s) : null, acts = actions(s).slice(0, 2);
@@ -334,8 +334,16 @@
     var off = POP.size + 8;
     if (POP.kind !== 'dot') {
       var im = map.getImage && (map.getImage('stk-pin-on') || map.getImage('stk-pin'));
-      var tall = (im && im.data ? im.data.height / (im.pixelRatio || 2) : 30) * POP.scale * 1.3;
-      off = POP.kind === 'marker' ? [0, -tall - 4] : tall / 2 + 6;
+      var tall = (im && im.data ? im.data.height / (im.pixelRatio || 2) : 30) * POP.scale * 1.3, half = tall / 2;
+      // A marker stands on its point, so the card sits above its head, or beside or below it when there's no room above.
+      off = POP.kind === 'marker'
+        ? { bottom: [0, -tall - 4], top: [0, 6], left: [half, -half], right: [-half, -half], 'top-left': [half * .7, 2], 'top-right': [-half * .7, 2], 'bottom-left': [half * .7, -tall], 'bottom-right': [-half * .7, -tall], center: [0, 0] }
+        : half + 6;
+    }
+    // Leave room above the pin for the card.
+    if (!flying) {
+      var pt = map.project([s.lon, s.lat]), box = map.getContainer();
+      if (pt.y < 230 && box.clientHeight > 360) map.easeTo({ center: map.unproject([box.clientWidth / 2, box.clientHeight / 2 - (300 - pt.y)]), duration: 450 });
     }
     pop = new window.maplibregl.Popup({ offset: off, closeButton: true, closeOnClick: true, maxWidth: '290px', className: 'stk-popup', focusAfterOpen: false })
       .setLngLat([s.lon, s.lat]).setDOMContent(el).addTo(map);
@@ -346,7 +354,7 @@
     [].forEach.call(listEl.querySelectorAll('.stk-card'), function (c) { c.classList.toggle('is-picked', c.getAttribute('data-i') === String(s._i)); });
     if (mapReady) map.setFilter('stk-picked', ['==', ['get', 'i'], s._i]);
     if (mapReady && fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12.5), offset: [0, 70], duration: 700 });
-    showPop(s);
+    showPop(s, fly);
     if (!fly) {
       var c = listEl.querySelector('.stk-card[data-i="' + s._i + '"]');
       if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
