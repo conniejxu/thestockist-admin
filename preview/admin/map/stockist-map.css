@@ -205,9 +205,10 @@ details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outl
 .stk--center .stk-tools>.stk-search{width:auto}
 .stk-search .stk-find input{min-height:46px;padding-right:56px}
 .stk-find~.stk-btn--locate{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;min-height:0;padding:0;flex:none;border-radius:var(--stk-radius)}
-.stk-find~.stk-btn--locate span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stk-find~.stk-btn--locate span:not(.stk-ico){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .stk-find~.stk-btn--locate[disabled]{opacity:.5}
 .stk-seg .stk-chip{min-height:36px}
 .stk-filters .stk-place{min-height:46px}
 @media (max-width:860px){.stk-find~.stk-btn--locate{flex:none}}
 @media (max-width:560px){.stk-tools>.stk-search{max-width:none;flex-basis:100%}.stk-tools>.stk-filters{flex:1 1 100%}}
+.stk-find~.stk-btn--locate .stk-ico{position:static;display:inline-flex;transform:none;width:16px;height:16px;color:inherit}
