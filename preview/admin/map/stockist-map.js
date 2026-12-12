@@ -324,11 +324,13 @@
   function showPop(s, flying) {
     closePop();
     if (!mapReady || !window.maplibregl.Popup || !hasPin(s)) return;
-    var st = on('show_hours') && s.hours ? openState(s) : null, acts = actions(s).slice(0, 2);
-    var el = h('div', { class: 'stk-pop' },
+    // A short map (phones) gets a compact card: name, open now, and directions, so it fits above the pin.
+    var small = map.getContainer().clientHeight < 400;
+    var st = on('show_hours') && s.hours ? openState(s) : null, acts = actions(s).slice(0, small ? 1 : 2);
+    var el = h('div', { class: 'stk-pop' + (small ? ' stk-pop--small' : '') },
       h('p', { class: 'stk-pop__name', text: s.name }),
-      s.address ? h('p', { class: 'stk-pop__line', text: s.address.replace(/\s*\n\s*/g, ', ') }) : null,
-      h('p', { class: 'stk-pop__line', text: place(s) }),
+      s.address && !small ? h('p', { class: 'stk-pop__line', text: s.address.replace(/\s*\n\s*/g, ', ') }) : null,
+      small ? null : h('p', { class: 'stk-pop__line', text: place(s) }),
       st ? h('p', { class: 'stk-open' + (st.open ? ' is-open' : '') }, h('i', { 'aria-hidden': 'true' }), (st.open ? 'Open now' : 'Closed') + ' · ' + st.text) : null,
       acts.length ? h('p', { class: 'stk-links' }, acts) : null);
     var off = POP.size + 8;

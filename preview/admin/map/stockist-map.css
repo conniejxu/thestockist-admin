@@ -184,6 +184,9 @@ details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outl
 .stk-pop .stk-links{margin-top:10px!important}
 .stk-pop .stk-links a{font-size:13px;min-height:32px;padding:4px 12px}
 .stk--signature .stk-pop__name{font-size:22px}
+.stk-pop--small .stk-pop__name{margin-bottom:0!important}
+.stk-pop--small .stk-open{margin-top:2px}
+.stk-pop--small .stk-links{margin-top:8px!important}
 @media (max-width:860px){
   .stk-btn--locate{flex:1 1 100%}
   .stk-pop{min-width:180px}
