@@ -23,6 +23,9 @@ url = "https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/locator/proxy"
 prefix = "apps"
 subpath = "stockists"
 
+[network_access]
+allowed_sources = [ "https://tiles.openfreemap.org", "https://conniejxu.github.io", "https://s3.amazonaws.com" ]
+
 [webhooks]
 api_version = "2026-10"
 
