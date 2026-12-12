@@ -125,3 +125,4 @@ button.stk-name:hover{text-decoration:underline;text-underline-offset:4px}
 .stk-placewrap.is-on .stk-place{background:var(--stk-btn);border-color:var(--stk-btn);color:var(--stk-btn-ink)}
 .stk-placewrap.is-on::after{border-color:var(--stk-btn-ink)}
 .stk-place:focus-visible{outline:2px solid var(--stk-accent);outline-offset:2px}
+@media (max-width:520px){.stk-chips{gap:6px}.stk-chip{font-size:14px;padding:8px 12px}}
