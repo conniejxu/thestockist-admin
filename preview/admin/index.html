@@ -930,7 +930,7 @@ function boot() {
       h('button', { type: 'button', onclick: function () { location.reload(); } }, 'Try again')));
   });
 }
-if (demo) { var sc = document.createElement('script'); sc.src = 'demo.js'; sc.onload = boot; document.head.appendChild(sc); } else boot();
+if (demo) { var sc = document.createElement('script'); sc.src = 'demo.js?v=' + Date.now(); sc.onload = boot; document.head.appendChild(sc); } else boot();
 </script>
 </body>
 </html>
