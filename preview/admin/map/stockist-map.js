@@ -683,13 +683,22 @@
       var img = String(opt('pin-image', ''));
       if (SHAPES[kind]) {
         try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring);
-          if (sym === 'initial') {
-            var seen = {};
-            ALL.filter(hasPin).forEach(function (s) { var L = initial(s.name); if (seen[L]) return; seen[L] = 1;
-              map.addImage('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L), { pixelRatio: 2 }); map.addImage('stk-pin-on-' + L, marker(kind, accent, ring, sym, symC, L), { pixelRatio: 2 }); });
-            PINIMG = ['concat', 'stk-pin-', ['get', 'L']]; PINON = ['concat', 'stk-pin-on-', ['get', 'L']];
-            map.addImage('stk-pin', marker(kind, pin, ring, 'dot', symC), { pixelRatio: 2 });
-          } else { map.addImage('stk-pin', marker(kind, pin, ring, sym, symC), { pixelRatio: 2 }); map.addImage('stk-pin-on', marker(kind, accent, ring, sym, symC), { pixelRatio: 2 }); }
+          // Letters are drawn with the heading font, so draw again once that font has loaded (a canvas skips text in a font still loading).
+          var put = function (id, cv) { if (map.hasImage(id)) map.updateImage(id, cv); else map.addImage(id, cv, { pixelRatio: 2 }); };
+          var paintPins = function () {
+            if (sym === 'initial') {
+              var seen = {};
+              ALL.filter(hasPin).forEach(function (s) { var L = initial(s.name); if (seen[L]) return; seen[L] = 1;
+                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, accent, ring, sym, symC, L)); });
+              PINIMG = ['concat', 'stk-pin-', ['get', 'L']]; PINON = ['concat', 'stk-pin-on-', ['get', 'L']];
+              put('stk-pin', marker(kind, pin, ring, 'dot', symC));
+            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, accent, ring, sym, symC)); }
+          };
+          paintPins();
+          if ((sym === 'initial' || sym === 'letter') && document.fonts && document.fonts.load) {
+            var fam = (getComputedStyle(root).getPropertyValue('--stk-head-font') || '').trim();
+            if (fam && fam !== 'inherit') document.fonts.load('27px ' + fam, 'ABC').then(function () { try { paintPins(); map.triggerRepaint(); } catch (e) {} }, function () {});
+          }
           layers(true); }
         catch (e) { layers(false); }
       } else if (kind === 'image' && img) {
