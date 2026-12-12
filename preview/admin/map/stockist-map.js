@@ -817,7 +817,7 @@
       try { tune(); } catch (e) {}
       var img = String(opt('pin-image', ''));
       if (SHAPES[kind]) {
-        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring), onC = opt('pin-on', accent), onSym = opt('pin-on-symbol', symC), lite = function (c) { var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return false; var n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 200; }, onRing = lite(onC) && lite(ring) ? onSym : ring;
+        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring), onC = opt('pin-on', accent), onSym = opt('pin-on-symbol', symC), lite = function (c) { var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return false; var hx = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1], n = parseInt(hx, 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 200; }, onRing = lite(onC) && lite(ring) ? onSym : ring;
           // Letters are drawn with the heading font, so draw again once that font has loaded (a canvas skips text in a font still loading).
           var put = function (id, cv) { if (map.hasImage(id)) map.updateImage(id, cv); else map.addImage(id, cv, { pixelRatio: 2 }); };
           var paintPins = function () {
