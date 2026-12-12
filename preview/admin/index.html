@@ -787,6 +787,7 @@ function paint(now) {
 function designCard() {
   var d = look(), sample = !previewRows();
   function set(k, v) { if (v == null || v === '') delete d[k]; else d[k] = v; ui.lookDirty = true; paint(); }
+  var letterRow = null;
   function seg(label, k, opts) {
     // Pill rule: a few short choices stay as buttons; longer or many choices become a menu so nothing wraps.
     var chars = opts.reduce(function (n, o) { return n + o[1].length; }, 0);
@@ -794,7 +795,7 @@ function designCard() {
       var sel = h('select', { 'aria-label': label, 'data-k': k }, opts.map(function (o) {
         var op = h('option', { value: o[0] }, o[1]); if ((d[k] || opts[0][0]) === o[0]) op.selected = true; return op;
       }));
-      sel.addEventListener('change', function () { set(k, sel.value); if (k === 'map_style') mine.hidden = sel.value !== 'custom'; });
+      sel.addEventListener('change', function () { set(k, sel.value); if (k === 'map_style') mine.hidden = sel.value !== 'custom'; if (k === 'pin_symbol' && letterRow) letterRow.hidden = sel.value !== 'letter'; });
       return h('div', { class: 'row' }, h('span', null, label), h('div', { class: 'menu' }, sel));
     }
     var row = h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(function (o) {
@@ -878,7 +879,8 @@ function designCard() {
       (function () {
         var inp = h('input', { type: 'text', maxlength: '2', value: d.pin_letter || '', placeholder: (state.name || 'S').replace(/^the\s+/i, '').charAt(0), 'aria-label': 'Letter inside the marker', 'data-k': 'pin_letter', style: 'width:80px' });
         inp.addEventListener('input', function () { set('pin_letter', inp.value.trim()); });
-        return h('div', { class: 'row' }, h('span', null, 'Letter (one or two)'), inp);
+        letterRow = h('div', { class: 'row', hidden: d.pin_symbol !== 'letter' }, h('span', null, 'Letter (one or two)'), inp);
+        return letterRow;
       })(),
       range('Size', 'pin_size', 5, 14, 1, ''),
       h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'), color('Inside the marker', 'pin_symbol_color', d.pin_ring || '#ffffff'))),
