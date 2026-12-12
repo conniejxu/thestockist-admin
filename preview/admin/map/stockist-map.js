@@ -493,7 +493,7 @@
   }
 
   function build() {
-    inputEl = h('input', { type: 'search', placeholder: opt('t-search', 'City, state, or shop name'), 'aria-label': 'Search ' + MANY, autocomplete: 'off', enterkeyhint: 'search' });
+    inputEl = h('input', { type: 'search', placeholder: (function (t) { return t === 'City, state, or shop name' && window.innerWidth < 480 ? 'City or shop name' : t; })(opt('t-search', 'City, state, or shop name')), 'aria-label': 'Search ' + MANY, autocomplete: 'off', enterkeyhint: 'search' });
     var t = null;
     inputEl.addEventListener('input', function () {
       clearTimeout(t);
