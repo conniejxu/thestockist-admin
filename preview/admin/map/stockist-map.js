@@ -143,21 +143,21 @@
     }
     return null;
   }
-  function weekRows(wk) {
+  function weekRows(wk, today) {
     var start = 1, rows = [];
     for (var i = 0; i < 7; i++) {
       var d = (start + i) % 7, v = wk[d];
-      rows.push(h('li', null, h('span', { text: DAYL[d] }), h('span', { text: v ? clock(v[0]) + ' to ' + clock(v[1]) : 'Closed' })));
+      rows.push(h('li', d === today ? { class: 'is-today' } : null, h('span', { text: DAYL[d] }), h('span', { text: v ? clock(v[0]) + ' to ' + clock(v[1]) : 'Closed' })));
     }
     return rows;
   }
   function hoursEl(s) {
-    var st = openState(s), wk = s._wk;
+    var st = openState(s), wk = s._wk, now = wk ? shopNow(s) : null;
     if (!wk) return h('p', { class: 'stk-line stk-hours', text: s.hours });
     var sum = h('summary', null,
       st ? h('span', { class: 'stk-open' + (st.open ? ' is-open' : '') }, h('i', { 'aria-hidden': 'true' }), st.open ? 'Open now' : 'Closed') : h('span', { class: 'stk-open' }, 'Hours'),
       st ? h('span', { class: 'stk-open__next', text: st.text }) : null);
-    return h('details', { class: 'stk-hours' }, sum, h('ul', { class: 'stk-week' }, weekRows(wk)));
+    return h('details', { class: 'stk-hours' }, sum, h('ul', { class: 'stk-week' }, weekRows(wk, now ? now.day : (new Date()).getDay())));
   }
   var ICON = {
     dir: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.2 9.4V7.6h3.4M8.4 6.2l1.4 1.4-1.4 1.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',

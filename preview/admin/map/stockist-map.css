@@ -159,6 +159,8 @@ details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outl
 .stk-week{list-style:none;margin:8px 0 2px;padding:10px 12px;display:grid;gap:3px;background:var(--stk-soft);border-radius:min(12px,var(--stk-map-radius));max-width:280px;font-size:14px}
 .stk-week li{display:flex;justify-content:space-between;gap:16px;color:var(--stk-ink)}
 .stk-week li span:first-child{color:var(--stk-muted)}
+.stk-week li.is-today span{color:var(--stk-ink);font-weight:600}
+.stk-card.is-picked .stk-week{background:var(--stk-field)}
 /* the list scrolls in its own column, the same height as the map, so the map never scrolls away */
 @media (min-width:861px){
   .stk:not(.stk--map-top):not(.stk--list-only):not(.stk--nomap) .stk-results{max-height:min(var(--stk-map-h),calc(100vh - 48px));min-height:320px;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 0 14px;margin-left:-14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--stk-ink) 22%,transparent) transparent;
