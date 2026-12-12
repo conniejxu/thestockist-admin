@@ -102,6 +102,8 @@
   .design .row>span{font-size:12.5px;color:var(--muted)}
   .design .seg{margin:0;gap:6px}
   .design .seg button{padding:6px 12px;font-size:13px}
+  .design .menu select{appearance:none;-webkit-appearance:none;padding:8px 36px 8px 12px;font-size:13.5px;font-weight:500;border-radius:10px;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%236b625b' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+  .design .menu select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   .design .colors{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px}
   .design .color{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);min-width:0}
   .design .color input{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;flex:none;overflow:hidden;cursor:pointer}
@@ -126,7 +128,8 @@
   td.acts{white-space:nowrap;text-align:right}
   td.acts button{margin-left:10px}
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-  .bar input[type=search]{max-width:300px}
+  .bar input[type=search]{max-width:300px;width:auto;flex:1 1 200px}
+  .bar .bar{flex:1 1 auto;justify-content:flex-end}
   .pend{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
   .pend .acts{display:flex;flex-wrap:wrap;gap:8px}
   .form{border:1px solid var(--line);border-radius:14px;padding:6px 18px 18px;margin:14px 0;background:#fbf9fa}
@@ -177,6 +180,8 @@ var seen = function (k) { try { return localStorage.getItem(k) === '1'; } catch 
 var mark = function (k) { try { localStorage.setItem(k, '1'); } catch (e) {} };
 var demo = /[?&]demo=1/.test(location.search) && location.protocol === 'file:'; // local previews only
 
+// Shoppers type in lowercase; show searches the way a place name is written.
+function niceQ(q) { q = String(q || ''); return /\d/.test(q) ? q.toUpperCase() : q.replace(/(^|[\s-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
 function h(tag, attrs) {
   var el = document.createElement(tag);
   if (attrs) for (var k in attrs) {
@@ -695,8 +700,8 @@ function reportCard() {
         h('div', { class: 'stat' }, h('b', null, n(t.directions)), h('span', null, 'Directions taps')),
         h('div', { class: 'stat' }, h('b', null, n((t.website || 0) + (t.instagram || 0) + (t.phone || 0))), h('span', null, 'Website, Instagram, and phone taps'))),
       h('div', { class: 'cols' },
-        rank('Most searched', r.searches || [], function (x) { return x.q; }, 'No searches yet.'),
-        rank('Looked for, nobody listed', r.missing || [], function (x) { return x.q; }, 'Every search found someone.', 'Places shoppers searched where you have no stockist yet.'),
+        rank('Most searched', r.searches || [], function (x) { return niceQ(x.q); }, 'No searches yet.'),
+        rank('Looked for, nobody listed', r.missing || [], function (x) { return niceQ(x.q); }, 'Every search found someone.', 'Places shoppers searched where you have no stockist yet.'),
         rank('Most tapped stockists', r.stockists || [], function (x) { return x.name + (x.where ? ', ' + x.where : ''); }, 'No taps yet.'))
     ]);
   };
@@ -785,7 +790,17 @@ function paint(now) {
 function designCard() {
   var d = look(), sample = !previewRows();
   function set(k, v) { if (v == null || v === '') delete d[k]; else d[k] = v; ui.lookDirty = true; paint(); }
+  var letterRow = null;
   function seg(label, k, opts) {
+    // Pill rule: a few short choices stay as buttons; longer or many choices become a menu so nothing wraps.
+    var chars = opts.reduce(function (n, o) { return n + o[1].length; }, 0);
+    if (opts.length > 3 || chars > 30) {
+      var sel = h('select', { 'aria-label': label, 'data-k': k }, opts.map(function (o) {
+        var op = h('option', { value: o[0] }, o[1]); if ((d[k] || opts[0][0]) === o[0]) op.selected = true; return op;
+      }));
+      sel.addEventListener('change', function () { set(k, sel.value); if (k === 'map_style') mine.hidden = sel.value !== 'custom'; if (k === 'pin_symbol' && letterRow) letterRow.hidden = sel.value !== 'letter'; });
+      return h('div', { class: 'row' }, h('span', null, label), h('div', { class: 'menu' }, sel));
+    }
     var row = h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(function (o) {
       return h('button', { type: 'button', class: d[k] === o[0] ? 'on' : '', 'data-k': k, 'data-v': o[0], onclick: function (e) {
         [].forEach.call(row.children, function (b) { b.classList.remove('on'); }); e.currentTarget.classList.add('on'); set(k, o[0]);
@@ -867,7 +882,8 @@ function designCard() {
       (function () {
         var inp = h('input', { type: 'text', maxlength: '2', value: d.pin_letter || '', placeholder: (state.name || 'S').replace(/^the\s+/i, '').charAt(0), 'aria-label': 'Letter inside the marker', 'data-k': 'pin_letter', style: 'width:80px' });
         inp.addEventListener('input', function () { set('pin_letter', inp.value.trim()); });
-        return h('div', { class: 'row' }, h('span', null, 'Letter (one or two)'), inp);
+        letterRow = h('div', { class: 'row', hidden: d.pin_symbol !== 'letter' }, h('span', null, 'Letter (one or two)'), inp);
+        return letterRow;
       })(),
       range('Size', 'pin_size', 5, 14, 1, ''),
       h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'), color('Inside the marker', 'pin_symbol_color', d.pin_ring || '#ffffff'))),
