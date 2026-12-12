@@ -213,3 +213,9 @@ details.stk-hours>summary:focus-visible{outline:2px solid var(--stk-accent);outl
 @media (max-width:560px){.stk-tools>.stk-search{max-width:none;flex-basis:100%}.stk-tools>.stk-filters{flex:1 1 100%}}
 .stk-find~.stk-btn--locate .stk-ico{position:static;display:inline-flex;transform:none;width:16px;height:16px;color:inherit}
 @media (max-width:560px){.stk-find .stk-ico{left:15px}.stk-search .stk-find input{padding-left:40px;padding-right:50px}}
+.stk-results{scrollbar-color:transparent transparent}
+.stk-results::-webkit-scrollbar-track{background:transparent}
+.stk-results::-webkit-scrollbar-thumb{background:transparent}
+.stk-results:hover,.stk-results:focus-within{scrollbar-color:color-mix(in srgb,var(--stk-ink) 14%,transparent) transparent}
+.stk-results:hover::-webkit-scrollbar-thumb,.stk-results:focus-within::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--stk-ink) 14%,transparent)}
+@media (hover:none){.stk-results{scrollbar-color:color-mix(in srgb,var(--stk-ink) 14%,transparent) transparent}}
