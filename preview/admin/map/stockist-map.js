@@ -543,7 +543,7 @@
     root._stkMapEl = mapEl;
     var searchForm = h('form', { class: 'stk-search', role: 'search', onsubmit: function (ev) { ev.preventDefault(); inputEl.blur(); } },
       on('show_search') ? h('label', { class: 'stk-find' }, icon('find'), inputEl) : null,
-      on('show_locate') && ALL.some(hasPin) ? h('button', { type: 'button', class: 'stk-btn stk-btn--locate', onclick: function (ev) { nearMe(ev.currentTarget); } }, icon('pin'), h('span', { text: opt('t-locate', 'Use my location') })) : null);
+      on('show_locate') && ALL.some(hasPin) ? h('button', { type: 'button', class: 'stk-btn stk-btn--locate', title: opt('t-locate', 'Use my location'), 'aria-label': opt('t-locate', 'Use my location'), onclick: function (ev) { nearMe(ev.currentTarget); } }, icon('pin'), h('span', { text: opt('t-locate', 'Use my location') })) : null);
     add(root, [
       hero,
       h('div', { class: 'stk-tools' },
@@ -791,7 +791,7 @@
         map.addLayer({ id: 'stk-pins', type: 'circle', source: 'stk', filter: ['!', ['has', 'point_count']],
           paint: { 'circle-color': pin, 'circle-radius': size, 'circle-stroke-color': ring, 'circle-stroke-width': 2.5 } });
         map.addLayer({ id: 'stk-picked', type: 'circle', source: 'stk', filter: ['==', ['get', 'i'], -1],
-          paint: { 'circle-color': accent, 'circle-radius': size + 3, 'circle-stroke-color': ring, 'circle-stroke-width': 3 } });
+          paint: { 'circle-color': opt('pin-on', accent), 'circle-radius': size + 3, 'circle-stroke-color': ring, 'circle-stroke-width': 3 } });
       }
       map.on('click', 'stk-pins', function (e) {
         var s = ALL[e.features[0].properties.i];
@@ -817,17 +817,17 @@
       try { tune(); } catch (e) {}
       var img = String(opt('pin-image', ''));
       if (SHAPES[kind]) {
-        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring);
+        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring), onC = opt('pin-on', accent), onSym = opt('pin-on-symbol', symC);
           // Letters are drawn with the heading font, so draw again once that font has loaded (a canvas skips text in a font still loading).
           var put = function (id, cv) { if (map.hasImage(id)) map.updateImage(id, cv); else map.addImage(id, cv, { pixelRatio: 2 }); };
           var paintPins = function () {
             if (sym === 'initial') {
               var seen = {};
               ALL.filter(hasPin).forEach(function (s) { var L = initial(s.name); if (seen[L]) return; seen[L] = 1;
-                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, accent, ring, sym, symC, L)); });
+                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, onC, ring, sym, onSym, L)); });
               PINIMG = ['concat', 'stk-pin-', ['get', 'L']]; PINON = ['concat', 'stk-pin-on-', ['get', 'L']];
               put('stk-pin', marker(kind, pin, ring, 'dot', symC));
-            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, accent, ring, sym, symC)); }
+            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, onC, ring, sym, onSym)); }
           };
           paintPins();
           if ((sym === 'initial' || sym === 'letter') && document.fonts && document.fonts.load) {

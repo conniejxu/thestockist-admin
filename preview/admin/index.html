@@ -939,7 +939,7 @@ function designCard() {
         return letterRow;
       })(),
       range('Size', 'pin_size', 5, 14, 1, ''),
-      h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'), color('Inside the marker', 'pin_symbol_color', d.pin_ring || '#ffffff'))),
+      h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'), color('Inside the marker', 'pin_symbol_color', d.pin_ring || '#ffffff'), color('Picked marker', 'pin_on', d.accent || '#8a6f4d'), color('Inside the picked marker', 'pin_on_symbol', d.pin_symbol_color || d.pin_ring || '#ffffff'))),
     h('div', { class: 'savebar' },
       h('button', { type: 'button', class: 'primary', id: 'save-look', onclick: function (ev) {
         run(ev.currentTarget, call('save_design', { design: d }), function (j) { state.settings = j.settings; ui.look = null; draw(); note('Look saved. Your storefront picks it up within five minutes.'); });
