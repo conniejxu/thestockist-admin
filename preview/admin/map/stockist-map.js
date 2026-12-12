@@ -484,7 +484,7 @@
       var txt = String(letter || opt('pin-letter', '') || (data.store || '').replace(/^the\s+/i, '').charAt(0) || '').slice(0, 2);
       var fam = (getComputedStyle(root).getPropertyValue('--stk-head-font') || '').trim();
       if (!fam || fam === 'inherit') fam = getComputedStyle(root).fontFamily || 'Georgia, serif';
-      x.font = (txt.length > 1 ? 19 : 27) + 'px ' + fam; // large enough to read at map size x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 1);
+      x.font = (txt.length > 1 ? 19 : 27) + 'px ' + fam; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 1);
     }
     x.restore();
   }
