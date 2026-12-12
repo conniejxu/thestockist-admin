@@ -17,14 +17,18 @@
   var data = {}, ALL = [];
   var MILES = /^en-(US|GB|LR|MM)$/i.test(navigator.language || 'en-US');
   var STYLES = { light: 'positron', color: 'liberty', bright: 'bright', dark: 'dark', fiord: 'fiord' };
-  var SHAPES = { marker: 1, ring: 1, diamond: 1, square: 1, heart: 1, star: 1 };
+  var SHAPES = { badge: 1, marker: 1, ring: 1, diamond: 1, square: 1, heart: 1, star: 1 };
+  // Map label fonts. The tile server only has Noto Sans, so the others come from the app's own glyph files.
+  var GLYPHS = String(root.getAttribute('data-glyphs') || 'https://conniejxu.github.io/thestockist-admin/glyphs/{fontstack}/{range}.pbf');
+  var MAPFONTS = { 'instrument-sans': 1, jost: 1, 'dm-sans': 1, montserrat: 1, 'josefin-sans': 1, inter: 1, 'instrument-serif': 1, 'cormorant-garamond': 1, 'playfair-display': 1, lora: 1, 'libre-baskerville': 1 };
+  var DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
   var HOME = '';
 
   var WANTMAP = !/\bstk--list-only\b/.test(root.className);
-  var state = { q: '', kind: 'all', tag: '', here: null, near: null, radius: 0, picked: null };
+  var state = { q: '', kind: 'all', tag: '', place: '', here: null, near: null, radius: 0, picked: null };
   var BASE = String(root.getAttribute('data-src') || '').replace(/\/data\.json.*$/, '');
   var placeCache = {}, radiusEl = null, sawView = false, searchTimer = null;
-  var map = null, mapReady = false, listEl, countEl, statusEl, inputEl;
+  var map = null, mapReady = false, listEl, countEl, statusEl, inputEl, placeEl;
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -95,12 +99,14 @@
   }
   function origin() { return state.here || (state.near && state.near.q === state.q ? state.near : null); }
 
+  function groupOf(s) { return s.country === HOME || !s.country ? (s.region || s.country || '') : s.country; }
   function matches() {
     var words = fold(state.q).split(' ').filter(Boolean), from = origin();
     var out = ALL.filter(function (s) {
       if (state.kind === 'shop' && s.kind !== 'shop') return false;
       if (state.kind === 'online' && !(s.kind === 'online' || s.online)) return false;
       if (state.tag && !(s.tags || []).some(function (x) { return x.toLowerCase() === state.tag; })) return false;
+      if (state.place && groupOf(s) !== state.place) return false;
       if (from && !state.here) return true; // sorted by distance from the place typed, not matched by its letters
       var t = hay(s);
       return words.every(function (w) { return t.indexOf(' ' + w) !== -1; });
@@ -162,8 +168,11 @@
     } else {
       var group = null;
       rows.forEach(function (s) {
-        var g = s.country === HOME || !s.country ? (s.region || s.country || '') : s.country;
-        if (g !== group) { group = g; if (g && on('show_groups')) add(listEl, h('li', { class: 'stk-group' }, h('h3', { text: g }))); }
+        var g = groupOf(s);
+        if (g !== group) {
+          group = g;
+          if (g && on('show_groups')) add(listEl, h('li', { class: 'stk-group' }, h('h3', { text: g })));
+        }
         add(listEl, card(s));
       });
     }
@@ -172,12 +181,27 @@
     return rows;
   }
 
+  // MapLibre opens the compact credits on load; start them folded into the (i) button. Tapping (i) still opens them.
+  function foldCredits(m) {
+    var done = false;
+    function f() {
+      if (done) return;
+      var a = m.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+      if (!a) return;
+      a.classList.remove('maplibregl-compact-show');
+      done = true;
+      m.off('styledata', f); m.off('sourcedata', f); m.off('load', f);
+    }
+    m.on('styledata', f); m.on('sourcedata', f); m.on('load', f); f();
+  }
+
   // ----- map: one GeoJSON source, grouped into clusters when zoomed out -----
+  function initial(n) { var c = fold(String(n || '').replace(/^the\s+/i, '')).charAt(0).toUpperCase(); return /[A-Z0-9]/.test(c) ? c : '_'; }
   function features(rows) {
     return {
       type: 'FeatureCollection',
       features: rows.filter(hasPin).map(function (s) {
-        return { type: 'Feature', id: s._i, properties: { i: s._i, name: s.name }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } };
+        return { type: 'Feature', id: s._i, properties: { i: s._i, name: s.name, L: initial(s.name) }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } };
       })
     };
   }
@@ -214,7 +238,7 @@
 
   function update() {
     var rows = render();
-    fit(rows, !state.q && !origin() && state.kind === 'all' && !state.tag);
+    fit(rows, !state.q && !origin() && state.kind === 'all' && !state.tag && !state.place);
     var q = state.q;
     clearTimeout(searchTimer);
     if (!q || state.here) return;
@@ -233,7 +257,7 @@
     });
   }
   function reset() {
-    state.q = ''; state.kind = 'all'; state.tag = ''; state.here = null; state.near = null; state.radius = 0; state.picked = null;
+    state.q = ''; state.kind = 'all'; state.tag = ''; state.place = ''; if (placeEl) { placeEl.value = ''; placeEl.parentNode.classList.remove('is-on'); } state.here = null; state.near = null; state.radius = 0; state.picked = null;
     if (radiusEl) radiusEl.querySelector('select').value = '0';
     inputEl.value = '';
     setChips(); statusEl.textContent = ''; update();
@@ -344,6 +368,18 @@
     });
     statusEl = h('p', { class: 'stk-status', role: 'status' });
     countEl = h('p', { class: 'stk-count' });
+    // Place filter: a menu of the states (or regions) and countries in the list, shown once there are a few.
+    var homeG = {}, awayG = {};
+    ALL.forEach(function (s) { var g = groupOf(s); if (g) ((s.country === HOME || !s.country) ? homeG : awayG)[g] = true; });
+    var nPlaces = Object.keys(homeG).length + Object.keys(awayG).length;
+    if (on('show_place_filter') && nPlaces >= 3) {
+      var optsOf = function (o) { return Object.keys(o).sort().map(function (g) { return h('option', { value: g }, g); }); };
+      var away = Object.keys(awayG).length && Object.keys(homeG).length;
+      placeEl = h('select', { class: 'stk-place', 'aria-label': 'Filter by place', onchange: function () { state.place = placeEl.value; placeEl.parentNode.classList.toggle('is-on', !!state.place); state.picked = null; update(); } },
+        h('option', { value: '' }, opt('t-all-places', HOME === 'United States' ? 'All states' : 'All places')),
+        away ? h('optgroup', { label: HOME || 'Home' }, optsOf(homeG)) : optsOf(homeG),
+        away ? h('optgroup', { label: 'Other countries' }, optsOf(awayG)) : optsOf(awayG));
+    }
     listEl = h('ul', { class: 'stk-list' });
     var hasShop = ALL.some(function (s) { return s.kind === 'shop'; });
     var hasOnline = ALL.some(function (s) { return s.kind === 'online' || s.online; });
@@ -379,7 +415,7 @@
       hero,
       h('div', { class: 'stk-tools' },
         searchForm.childNodes.length ? searchForm : null,
-        chips.length ? h('div', { class: 'stk-chips', role: 'group', 'aria-label': 'Kind of ' + ONE }, chips) : null,
+        chips.length || placeEl ? h('div', { class: 'stk-chips', role: 'group', 'aria-label': 'Filter ' + MANY }, chips, placeEl ? h('label', { class: 'stk-placewrap' }, placeEl) : null) : null,
         tagChips.length ? h('div', { class: 'stk-chips stk-chips--tags', role: 'group', 'aria-label': 'Filters' }, tagChips) : null,
         radiusEl,
         statusEl),
@@ -431,7 +467,28 @@
     });
   }
   // Markers drawn in the store's colors, so no image file is needed.
-  function marker(shape, fill, ring) {
+  // A small symbol inside the pin: paw, heart, star, dot, or a letter or two.
+  function symbol(x, sym, color, cy, scale, letter) {
+    x.save(); x.fillStyle = color; x.translate(24, cy); x.scale(scale, scale);
+    if (sym === 'paw') {
+      x.beginPath(); x.ellipse(0, 3.2, 6.6, 5.4, 0, 0, Math.PI * 2); x.fill();
+      [[-6.6, -3.2, 2, 2.5], [-2.4, -7, 2, 2.6], [2.4, -7, 2, 2.6], [6.6, -3.2, 2, 2.5]].forEach(function (t) { x.beginPath(); x.ellipse(t[0], t[1], t[2], t[3], 0, 0, Math.PI * 2); x.fill(); });
+    } else if (sym === 'heart') {
+      x.beginPath(); x.moveTo(0, 7.5); x.bezierCurveTo(-9, 1.5, -8.5, -7.5, -3.6, -7.5); x.bezierCurveTo(-1.6, -7.5, -.4, -6, 0, -4.6);
+      x.bezierCurveTo(.4, -6, 1.6, -7.5, 3.6, -7.5); x.bezierCurveTo(8.5, -7.5, 9, 1.5, 0, 7.5); x.fill();
+    } else if (sym === 'star') {
+      x.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 3.6 : 8.4, a = -Math.PI / 2 + i * Math.PI / 5; x[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)); } x.closePath(); x.fill();
+    } else if (sym === 'dot') {
+      x.beginPath(); x.arc(0, 0, 4.6, 0, Math.PI * 2); x.fill();
+    } else if (sym === 'letter') {
+      var txt = String(letter || opt('pin-letter', '') || (data.store || '').replace(/^the\s+/i, '').charAt(0) || '').slice(0, 2);
+      var fam = (getComputedStyle(root).getPropertyValue('--stk-head-font') || '').trim();
+      if (!fam || fam === 'inherit') fam = getComputedStyle(root).fontFamily || 'Georgia, serif';
+      x.font = (txt.length > 1 ? 14 : 20) + 'px ' + fam; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 1);
+    }
+    x.restore();
+  }
+  function marker(shape, fill, ring, sym, symColor, letter) {
     var pinShape = shape === 'marker', w = 48, hgt = pinShape ? 64 : 48, cv = document.createElement('canvas');
     cv.width = w; cv.height = hgt;
     var x = cv.getContext('2d'), i;
@@ -441,6 +498,8 @@
       x.moveTo(24, 61); x.bezierCurveTo(17, 48, 4, 40, 4, 24); x.arc(24, 24, 20, Math.PI, 0, false); x.bezierCurveTo(44, 40, 31, 48, 24, 61);
     } else if (shape === 'ring') {
       x.arc(24, 24, 15, 0, Math.PI * 2);
+    } else if (shape === 'badge') {
+      x.arc(24, 24, 20, 0, Math.PI * 2);
     } else if (shape === 'diamond') {
       x.moveTo(24, 5); x.lineTo(43, 24); x.lineTo(24, 43); x.lineTo(5, 24);
     } else if (shape === 'square') {
@@ -458,7 +517,9 @@
     x.closePath();
     if (shape === 'ring') { x.lineWidth = 11; x.strokeStyle = ring; x.stroke(); x.lineWidth = 6; x.strokeStyle = fill; x.stroke(); }
     else { x.fill(); x.stroke(); }
-    if (pinShape) { x.beginPath(); x.arc(24, 24, 7, 0, Math.PI * 2); x.fillStyle = ring; x.fill(); }
+    var sy = sym && sym !== 'none' ? sym : '';
+    if (pinShape && !sy) { x.beginPath(); x.arc(24, 24, 7, 0, Math.PI * 2); x.fillStyle = ring; x.fill(); }
+    if (sy && shape !== 'ring') symbol(x, sy === 'initial' ? (letter === '_' ? 'dot' : 'letter') : sy, symColor || ring, shape === 'star' ? 26 : 24, shape === 'star' ? 0.62 : shape === 'heart' ? 0.8 : 1, letter);
     return x.getImageData(0, 0, w, hgt);
   }
   // Detail: "simple" keeps place names only, "bare" hides every label.
@@ -470,6 +531,73 @@
       var keep = level === 'simple' && /place|country|state|city|town|continent|capital/.test(key) && !/poi/.test(key);
       if (!keep) try { map.setLayoutProperty(l.id, 'visibility', 'none'); } catch (e) {}
     });
+  }
+  // Scales a text-size value, whether it is a number, old-style stops, or a zoom curve.
+  function scaleSize(v, s) {
+    if (typeof v === 'number') return Math.round(v * s * 10) / 10;
+    if (v && v.stops) return { base: v.base, stops: v.stops.map(function (x) { return [x[0], scaleSize(x[1], s)]; }) };
+    if (Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'step')) {
+      var out = v.slice(), i = v[0] === 'interpolate' ? 4 : 2;
+      for (; i < out.length; i += 2) out[i] = typeof out[i] === 'number' ? scaleSize(out[i], s) : ['*', out[i], s];
+      return out;
+    }
+    return v;
+  }
+  // The rest of the map choices: label font, case, size, and colors; roads, borders, parks, buildings, water names, and hills.
+  function tune() {
+    var font = String(opt('map-font', 'classic')), lcase = String(opt('map-label-case', 'soft')), s = Math.min(1.6, Math.max(0.6, (Number(opt('map-label-scale', 100)) || 100) / 100));
+    var roads = String(opt('map-roads', 'show')), borders = String(opt('map-borders', 'show')), parks = String(opt('map-parks', 'show')), bldg = String(opt('map-buildings', 'show'));
+    var waterNames = String(opt('map-water-names', 'hide')), hills = String(opt('map-terrain', 'off'));
+    var text = opt('map-text', ''), halo = opt('map-halo', ''), want = String(cfg.map_style || root.getAttribute('data-map') || 'light');
+    var calm = want === 'light' && !text && !data.map_style;
+    var face = MAPFONTS[font] ? font.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ') + ' Regular' : '';
+    if (face && map.getStyle().glyphs && map.setGlyphs) try { map.setGlyphs(GLYPHS); } catch (e) { face = ''; }
+    var layers = map.getStyle().layers || [], firstLabel = null;
+    layers.forEach(function (l) {
+      if (/^stk-/.test(l.id)) return;
+      var key = (l.id + ' ' + (l['source-layer'] || '')).toLowerCase();
+      var lay = function (p, v) { try { map.setLayoutProperty(l.id, p, v); } catch (e) {} };
+      var pnt = function (p, v) { try { map.setPaintProperty(l.id, p, v); } catch (e) {} };
+      var hide = function () { lay('visibility', 'none'); };
+      var road = /transportation|highway|road|street|motorway|bridge|tunnel/.test(key) && !/rail|ferry|aeroway|runway/.test(key);
+      if (l.type === 'symbol') {
+        if (!firstLabel) firstLabel = l.id;
+        if (/water_name|waterway|water-name|ocean|sea_label|lake_label/.test(key)) { if (waterNames !== 'show') return hide(); }
+        if (road && roads === 'hide') return hide();
+        if (!map.getLayoutProperty(l.id, 'text-field')) return;
+        if (face) lay('text-font', [face]);
+        var country = /country/.test(key), region = /state|province|region/.test(key) && !/statue/.test(key);
+        var size = map.getLayoutProperty(l.id, 'text-size');
+        if (lcase === 'soft' && country) { lay('text-transform', 'uppercase'); lay('text-letter-spacing', 0.2); size = ['interpolate', ['linear'], ['zoom'], 2, 9.5, 5, 12]; }
+        else if (lcase === 'soft' && region) { lay('text-transform', 'uppercase'); lay('text-letter-spacing', 0.16); size = ['interpolate', ['linear'], ['zoom'], 3, 8.5, 7, 11]; }
+        else if (lcase === 'asis' && (country || region)) { lay('text-transform', 'none'); lay('text-letter-spacing', 0.02); }
+        if (size != null && (s !== 1 || lcase === 'soft')) lay('text-size', scaleSize(size, s));
+        if (text) pnt('text-color', text);
+        else if (calm) pnt('text-color', country ? '#8e8481' : region ? '#a89f9c' : '#5a514e');
+        if (halo) pnt('text-halo-color', halo);
+        if (text || halo || calm) { pnt('text-halo-width', 1.4); pnt('text-halo-blur', 0.4); }
+      } else if (l.type === 'line') {
+        if (/boundary|admin|border/.test(key)) { if (borders === 'hide') hide(); else if (borders === 'soft') pnt('line-opacity', 0.35); }
+        else if (road) { if (roads === 'hide') hide(); else if (roads === 'soft') pnt('line-opacity', 0.4); }
+      } else if (l.type === 'fill' || l.type === 'fill-extrusion') {
+        if (/building/.test(key)) { if (bldg === 'hide') hide(); }
+        else if (/park|wood|grass|forest|landcover|green|nature|scrub/.test(key)) { if (parks === 'hide') hide(); }
+        else if (road && roads === 'hide') hide();
+      }
+    });
+    if (hills === 'soft' || hills === 'strong') {
+      var dark = /dark|fiord/.test(want);
+      try {
+        map.addSource('stk-dem', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 13,
+          attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain: Mapzen and others</a>' });
+        var under = null;
+        layers.some(function (l) { var sl = l['source-layer'] || ''; if (l.type === 'symbol' || /^(water|transportation|boundary|building)$/.test(sl)) { under = l.id; return true; } return false; });
+        map.addLayer({ id: 'stk-hills', type: 'hillshade', source: 'stk-dem',
+          paint: { 'hillshade-exaggeration': hills === 'strong' ? 0.6 : 0.3, 'hillshade-shadow-color': dark ? '#000000' : (text || '#5a514e'),
+            'hillshade-highlight-color': dark ? 'rgba(255,255,255,.15)' : '#ffffff', 'hillshade-accent-color': dark ? '#000000' : (text || '#5a514e') } }, under || undefined);
+      } catch (e) {}
+    }
+    root.setAttribute('data-map-font', face || 'classic');
   }
   // The look saved in the app's Design tab. It wins over the theme editor's choices unless the block says otherwise.
   function applyDesign(d) {
@@ -498,13 +626,16 @@
     var ink = (css.getPropertyValue('--stk-ink') || '#1f1f1f').trim(), accent = (css.getPropertyValue('--stk-accent') || '#8a6f4d').trim();
     var pin = opt('pin', ink), ring = opt('pin-ring', '#fff'), cluster = opt('cluster', pin), clusterText = opt('cluster-text', '#fff');
     var size = Math.min(14, Math.max(5, Number(opt('pin-size', 7)) || 7));
+    var PINIMG = null, PINON = null;
     var kind = String(opt('pin-style', 'dot')), want = String(cfg.map_style || root.getAttribute('data-map') || 'light');
+    if (kind === 'dot' && String(opt('pin-symbol', 'none')) !== 'none') kind = 'badge';
     var style = data.map_style || 'https://tiles.openfreemap.org/styles/' + (STYLES[want] || 'positron');
     try {
       map = new gl.Map({ container: root._stkMapEl, style: style, center: [-96, 38.5], zoom: 2.6, attributionControl: { compact: true }, cooperativeGestures: true });
     } catch (e) { root.classList.add('stk--nomap'); return; }
     root.stkMap = map; // for developers who want to add to the map
     map.addControl(new gl.NavigationControl({ showCompass: false }), 'top-right');
+    foldCredits(map);
     function layers(asImage) {
       map.addSource('stk', { type: 'geojson', data: features([]), cluster: true, clusterRadius: 38, clusterMaxZoom: 11 });
       map.addLayer({ id: 'stk-clusters', type: 'circle', source: 'stk', filter: ['has', 'point_count'],
@@ -518,9 +649,9 @@
       if (asImage) {
         var scale = size / 7;
         map.addLayer({ id: 'stk-pins', type: 'symbol', source: 'stk', filter: ['!', ['has', 'point_count']],
-          layout: { 'icon-image': 'stk-pin', 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale, 'icon-allow-overlap': true } });
+          layout: { 'icon-image': PINIMG || 'stk-pin', 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale, 'icon-allow-overlap': true } });
         map.addLayer({ id: 'stk-picked', type: 'symbol', source: 'stk', filter: ['==', ['get', 'i'], -1],
-          layout: { 'icon-image': map.hasImage('stk-pin-on') ? 'stk-pin-on' : 'stk-pin', 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale * 1.3, 'icon-allow-overlap': true } });
+          layout: { 'icon-image': PINON || (map.hasImage('stk-pin-on') ? 'stk-pin-on' : 'stk-pin'), 'icon-anchor': kind === 'marker' ? 'bottom' : 'center', 'icon-size': scale * 1.3, 'icon-allow-overlap': true } });
       } else {
         map.addLayer({ id: 'stk-pins', type: 'circle', source: 'stk', filter: ['!', ['has', 'point_count']],
           paint: { 'circle-color': pin, 'circle-radius': size, 'circle-stroke-color': ring, 'circle-stroke-width': 2.5 } });
@@ -548,9 +679,18 @@
     map.on('load', function () {
       detail(String(opt('map-detail', 'full')));
       if (want === 'custom') recolor({ land: opt('map-land', '#f5f3ee'), water: opt('map-water', '#dce3e6'), road: opt('map-road', '#fff'), label: opt('map-label', '#6b6b6b') });
+      try { tune(); } catch (e) {}
       var img = String(opt('pin-image', ''));
       if (SHAPES[kind]) {
-        try { map.addImage('stk-pin', marker(kind, pin, ring), { pixelRatio: 2 }); map.addImage('stk-pin-on', marker(kind, accent, ring), { pixelRatio: 2 }); layers(true); }
+        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring);
+          if (sym === 'initial') {
+            var seen = {};
+            ALL.filter(hasPin).forEach(function (s) { var L = initial(s.name); if (seen[L]) return; seen[L] = 1;
+              map.addImage('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L), { pixelRatio: 2 }); map.addImage('stk-pin-on-' + L, marker(kind, accent, ring, sym, symC, L), { pixelRatio: 2 }); });
+            PINIMG = ['concat', 'stk-pin-', ['get', 'L']]; PINON = ['concat', 'stk-pin-on-', ['get', 'L']];
+            map.addImage('stk-pin', marker(kind, pin, ring, 'dot', symC), { pixelRatio: 2 });
+          } else { map.addImage('stk-pin', marker(kind, pin, ring, sym, symC), { pixelRatio: 2 }); map.addImage('stk-pin-on', marker(kind, accent, ring, sym, symC), { pixelRatio: 2 }); }
+          layers(true); }
         catch (e) { layers(false); }
       } else if (kind === 'image' && img) {
         Promise.resolve(map.loadImage(img)).then(function (r) { map.addImage('stk-pin', r.data || r, { pixelRatio: 3 }); layers(true); })
