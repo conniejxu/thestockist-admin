@@ -735,15 +735,16 @@ function requestsCard() {
 var LOOK = { layout: 'map-right', phone_map: 'above', align: 'left', card_style: 'lines', label_style: 'caps', type_style: 'signature',
   ink: '#1f1f1f', soft: '#f5f3ee', accent: '#8a6f4d', field: '#ffffff', button_text: '#ffffff', radius: 28, map_radius: 18, map_height: 680, heading_size: 54,
   map_style: 'light', map_detail: 'full', map_land: '#f5f3ee', map_water: '#dce3e6', map_road: '#ffffff', map_label: '#6b6b6b',
-  pin_style: 'dot', pin_size: 7, pin_ring: '#ffffff', cluster_text: '#ffffff' };
+  map_font: 'classic', map_label_case: 'soft', map_label_scale: 100, map_roads: 'show', map_borders: 'show', map_parks: 'show', map_buildings: 'show', map_water_names: 'hide', map_terrain: 'off',
+  pin_style: 'dot', pin_size: 7, pin_ring: '#ffffff', cluster_text: '#ffffff', pin_symbol: 'none' };
 // Starting points. Each one is a full look, so picking one never leaves a stray color behind.
 var LOOKS = [
   ['Signature', {}],
-  ['Gallery', { map_style: 'custom', map_land: '#f4f1ea', map_water: '#d9dfe0', map_road: '#ffffff', map_label: '#8b857c', map_detail: 'simple', pin_style: 'ring', pin: '#1f1f1f', accent: '#b0563c', card_style: 'boxes', radius: 0, map_radius: 0, label_style: 'caps' }],
+  ['Gallery', { map_style: 'custom', map_land: '#f4f1ea', map_water: '#d9dfe0', map_road: '#ffffff', map_label: '#8b857c', map_detail: 'simple', map_font: 'cormorant-garamond', map_label_case: 'asis', map_label_scale: 115, pin_style: 'ring', pin: '#1f1f1f', accent: '#b0563c', card_style: 'boxes', radius: 0, map_radius: 0, label_style: 'caps' }],
   ['Midnight', { ink: '#f3eee6', bg: '#14121a', soft: '#211e2a', field: '#1c1924', accent: '#e8c9a0', button: '#e8c9a0', button_text: '#14121a', map_style: 'dark', pin_style: 'marker', pin: '#e8c9a0', pin_ring: '#14121a', cluster: '#e8c9a0', cluster_text: '#14121a', card_style: 'cards' }],
-  ['Blush', { ink: '#3a2a2c', bg: '#fdf6f4', soft: '#f6e4e0', accent: '#b9837b', button: '#3a2a2c', map_style: 'custom', map_land: '#fbf1ee', map_water: '#ecd9d5', map_road: '#ffffff', map_label: '#a88a85', pin_style: 'heart', pin: '#b9837b', pin_size: 8, align: 'center', layout: 'map-top', map_height: 480 }],
-  ['Harbor', { ink: '#16263a', soft: '#e9eef3', accent: '#c58a3c', map_style: 'fiord', pin_style: 'dot', pin: '#f2d9a6', pin_ring: '#16263a', cluster: '#f2d9a6', cluster_text: '#16263a', card_style: 'cards', layout: 'map-left' }],
-  ['Sand', { ink: '#3b3127', bg: '#f7f2ea', soft: '#ece3d4', accent: '#a3602c', map_style: 'custom', map_land: '#efe7d8', map_water: '#cfdcdc', map_road: '#faf6ee', map_label: '#8a7a66', map_detail: 'simple', pin_style: 'diamond', pin: '#3b3127', radius: 8, map_radius: 8, card_style: 'boxes' }]
+  ['Blush', { ink: '#3a2a2c', bg: '#fdf6f4', soft: '#f6e4e0', accent: '#b9837b', button: '#3a2a2c', map_style: 'custom', map_land: '#fbf1ee', map_water: '#ecd9d5', map_road: '#ffffff', map_label: '#a88a85', map_font: 'jost', pin_style: 'heart', pin: '#b9837b', pin_size: 8, align: 'center', layout: 'map-top', map_height: 480 }],
+  ['Harbor', { ink: '#16263a', soft: '#e9eef3', accent: '#c58a3c', map_style: 'fiord', map_font: 'montserrat', map_terrain: 'soft', pin_style: 'dot', pin: '#f2d9a6', pin_ring: '#16263a', cluster: '#f2d9a6', cluster_text: '#16263a', card_style: 'cards', layout: 'map-left' }],
+  ['Sand', { ink: '#3b3127', bg: '#f7f2ea', soft: '#ece3d4', accent: '#a3602c', map_style: 'custom', map_land: '#efe7d8', map_water: '#cfdcdc', map_road: '#faf6ee', map_label: '#8a7a66', map_detail: 'simple', map_font: 'lora', map_terrain: 'soft', map_roads: 'soft', pin_style: 'diamond', pin: '#3b3127', radius: 8, map_radius: 8, card_style: 'boxes' }]
 ];
 var SAMPLE = [
   { name: 'Maple & Main Pet Supply', kind: 'shop', address: '1730 N Damen Ave', city: 'Chicago', region: 'Illinois', st: 'IL', zip: '60647', country: 'United States', lat: 41.9133, lon: -87.6776, website: 'https://example.com', tags: ['Boutique'] },
@@ -805,6 +806,14 @@ function designCard() {
     inp.addEventListener('input', function () { out.textContent = label + ': ' + inp.value + unit; set(k, Number(inp.value)); });
     return h('div', { class: 'row' }, out, inp);
   }
+  function pick(label, k, opts) {
+    var sel = h('select', { 'aria-label': label, 'data-k': k, onchange: function () { set(k, sel.value); } }, opts.map(function (o) {
+      return h('option', { value: o[0], selected: d[k] === o[0] ? true : null, style: o[2] ? 'font-family:' + o[2] : null }, o[1]);
+    }));
+    return h('div', { class: 'row' }, h('span', null, label), sel);
+  }
+  var MAPFONTS = [['classic', 'Classic (Noto Sans)'], ['instrument-sans', 'Instrument Sans'], ['jost', 'Jost'], ['dm-sans', 'DM Sans'], ['inter', 'Inter'], ['montserrat', 'Montserrat'], ['josefin-sans', 'Josefin Sans'],
+    ['instrument-serif', 'Instrument Serif'], ['cormorant-garamond', 'Cormorant Garamond'], ['playfair-display', 'Playfair Display'], ['lora', 'Lora'], ['libre-baskerville', 'Libre Baskerville']];
   var mine = h('div', { class: 'colors', hidden: d.map_style !== 'custom' },
     color('Land', 'map_land', '#f5f3ee'), color('Water', 'map_water', '#dce3e6'), color('Roads', 'map_road', '#ffffff'), color('Labels', 'map_label', '#6b6b6b'));
   var stage = h('section', { class: 'card stage' + (ui.phone ? ' phone' : '') },
@@ -840,10 +849,28 @@ function designCard() {
       mine,
       seg('Detail', 'map_detail', [['full', 'Streets and places'], ['simple', 'Place names only'], ['bare', 'No labels']]),
       range('Map height', 'map_height', 320, 800, 20, 'px')),
+    h('details', null, h('summary', null, 'Map labels'),
+      pick('Font', 'map_font', MAPFONTS),
+      seg('Country and state names', 'map_label_case', [['soft', 'Spaced capitals'], ['asis', 'As written']]),
+      range('Label size', 'map_label_scale', 80, 140, 5, '%'),
+      seg('Sea and river names', 'map_water_names', [['hide', 'Hide'], ['show', 'Show']]),
+      h('div', { class: 'colors' }, color('Label color', 'map_text', d.map_style === 'dark' || d.map_style === 'fiord' ? '#e8e2d8' : '#5a514e'), color('Label outline', 'map_halo', d.map_style === 'dark' || d.map_style === 'fiord' ? '#1c1c22' : '#ffffff'))),
+    h('details', null, h('summary', null, 'Map features'),
+      seg('Roads', 'map_roads', [['show', 'Show'], ['soft', 'Faint'], ['hide', 'Hide']]),
+      seg('Terrain', 'map_terrain', [['off', 'Flat'], ['soft', 'Soft hills'], ['strong', 'Bold hills']]),
+      seg('Borders', 'map_borders', [['show', 'Show'], ['soft', 'Faint'], ['hide', 'Hide']]),
+      seg('Parks and green space', 'map_parks', [['show', 'Show'], ['hide', 'Hide']]),
+      seg('Buildings', 'map_buildings', [['show', 'Show'], ['hide', 'Hide']])),
     h('details', { open: true }, h('summary', null, 'Markers'),
-      seg('Shape', 'pin_style', [['dot', 'Dot'], ['ring', 'Ring'], ['marker', 'Map marker'], ['diamond', 'Diamond'], ['square', 'Square'], ['heart', 'Heart'], ['star', 'Star']]),
+      seg('Shape', 'pin_style', [['dot', 'Dot'], ['badge', 'Badge'], ['ring', 'Ring'], ['marker', 'Map marker'], ['diamond', 'Diamond'], ['square', 'Square'], ['heart', 'Heart'], ['star', 'Star']]),
+      seg('Inside the marker', 'pin_symbol', [['none', 'Nothing'], ['dot', 'Dot'], ['paw', 'Paw'], ['heart', 'Heart'], ['star', 'Star'], ['letter', 'One letter'], ['initial', 'Each shop\'s first letter']]),
+      (function () {
+        var inp = h('input', { type: 'text', maxlength: '2', value: d.pin_letter || '', placeholder: (state.name || 'S').replace(/^the\s+/i, '').charAt(0), 'aria-label': 'Letter inside the marker', 'data-k': 'pin_letter', style: 'width:80px' });
+        inp.addEventListener('input', function () { set('pin_letter', inp.value.trim()); });
+        return h('div', { class: 'row' }, h('span', null, 'Letter (one or two)'), inp);
+      })(),
       range('Size', 'pin_size', 5, 14, 1, ''),
-      h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'))),
+      h('div', { class: 'colors' }, color('Marker', 'pin', d.ink || '#1f1f1f'), color('Outline', 'pin_ring', '#ffffff'), color('Grouped markers', 'cluster', d.pin || d.ink || '#1f1f1f'), color('Group number', 'cluster_text', '#ffffff'), color('Inside the marker', 'pin_symbol_color', d.pin_ring || '#ffffff'))),
     h('div', { class: 'savebar' },
       h('button', { type: 'button', class: 'primary', id: 'save-look', onclick: function (ev) {
         run(ev.currentTarget, call('save_design', { design: d }), function (j) { state.settings = j.settings; ui.look = null; draw(); note('Look saved. Your storefront picks it up within five minutes.'); });
@@ -851,7 +878,7 @@ function designCard() {
       state.settings.design ? h('button', { type: 'button', class: 'plain', onclick: function (ev) {
         run(ev.currentTarget, call('save_design', { design: null }), function (j) { state.settings = j.settings; ui.look = null; draw(); note('Saved look cleared. Your theme editor settings are used.'); });
       } }, 'Clear saved look') : null),
-    h('p', { class: 'sub', style: 'margin:10px 0 0' }, 'Wording, your own fonts, and your own marker image are set in the theme editor, on the Stockist map block.'));
+    h('p', { class: 'sub', style: 'margin:10px 0 0' }, 'Wording, your own page fonts, and your own marker image are set in the theme editor, on the Stockist map block.'));
   setTimeout(function () { paint(true); }, 0);
   return h('div', { class: 'design' }, panel, stage);
 }
