@@ -180,6 +180,8 @@ var seen = function (k) { try { return localStorage.getItem(k) === '1'; } catch 
 var mark = function (k) { try { localStorage.setItem(k, '1'); } catch (e) {} };
 var demo = /[?&]demo=1/.test(location.search) && (location.protocol === 'file:' || /\/preview\/admin\//.test(location.pathname)); // local previews and listing screenshots only
 
+// Shoppers type in lowercase; show searches the way a place name is written.
+function niceQ(q) { q = String(q || ''); return /\d/.test(q) ? q.toUpperCase() : q.replace(/(^|[\s-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
 function h(tag, attrs) {
   var el = document.createElement(tag);
   if (attrs) for (var k in attrs) {
@@ -698,8 +700,8 @@ function reportCard() {
         h('div', { class: 'stat' }, h('b', null, n(t.directions)), h('span', null, 'Directions taps')),
         h('div', { class: 'stat' }, h('b', null, n((t.website || 0) + (t.instagram || 0) + (t.phone || 0))), h('span', null, 'Website, Instagram, and phone taps'))),
       h('div', { class: 'cols' },
-        rank('Most searched', r.searches || [], function (x) { return x.q; }, 'No searches yet.'),
-        rank('Looked for, nobody listed', r.missing || [], function (x) { return x.q; }, 'Every search found someone.', 'Places shoppers searched where you have no stockist yet.'),
+        rank('Most searched', r.searches || [], function (x) { return niceQ(x.q); }, 'No searches yet.'),
+        rank('Looked for, nobody listed', r.missing || [], function (x) { return niceQ(x.q); }, 'Every search found someone.', 'Places shoppers searched where you have no stockist yet.'),
         rank('Most tapped stockists', r.stockists || [], function (x) { return x.name + (x.where ? ', ' + x.where : ''); }, 'No taps yet.'))
     ]);
   };
