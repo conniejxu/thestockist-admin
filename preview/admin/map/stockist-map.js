@@ -817,17 +817,17 @@
       try { tune(); } catch (e) {}
       var img = String(opt('pin-image', ''));
       if (SHAPES[kind]) {
-        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring), onC = opt('pin-on', accent), onSym = opt('pin-on-symbol', symC);
+        try { var sym = String(opt('pin-symbol', 'none')), symC = opt('pin-symbol-color', ring), onC = opt('pin-on', accent), onSym = opt('pin-on-symbol', symC), lite = function (c) { var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return false; var n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 200; }, onRing = lite(onC) && lite(ring) ? onSym : ring;
           // Letters are drawn with the heading font, so draw again once that font has loaded (a canvas skips text in a font still loading).
           var put = function (id, cv) { if (map.hasImage(id)) map.updateImage(id, cv); else map.addImage(id, cv, { pixelRatio: 2 }); };
           var paintPins = function () {
             if (sym === 'initial') {
               var seen = {};
               ALL.filter(hasPin).forEach(function (s) { var L = initial(s.name); if (seen[L]) return; seen[L] = 1;
-                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, onC, ring, sym, onSym, L)); });
+                put('stk-pin-' + L, marker(kind, pin, ring, sym, symC, L)); put('stk-pin-on-' + L, marker(kind, onC, onRing, sym, onSym, L)); });
               PINIMG = ['concat', 'stk-pin-', ['get', 'L']]; PINON = ['concat', 'stk-pin-on-', ['get', 'L']];
               put('stk-pin', marker(kind, pin, ring, 'dot', symC));
-            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, onC, ring, sym, onSym)); }
+            } else { put('stk-pin', marker(kind, pin, ring, sym, symC)); put('stk-pin-on', marker(kind, onC, onRing, sym, onSym)); }
           };
           paintPins();
           if ((sym === 'initial' || sym === 'letter') && document.fonts && document.fonts.load) {
